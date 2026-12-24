@@ -1,7 +1,7 @@
 rules_version = '2';
-// كل حساب يقرأ خطته ويكتبها وحده، ولا يصل أحد إلى غيرها
 service cloud.firestore {
   match /databases/{database}/documents {
+    // كل حساب يقرأ خطته ويكتبها وحده، ولا يصل أحد إلى غيرها
     match /data/users/{uid}/state {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
@@ -9,6 +9,118 @@ service cloud.firestore {
         && request.resource.data.upd is number
         && request.resource.data.json is string
         && request.resource.data.json.size() < 300000;
+    }
+
+    /* القروبات: كل ما فيها مفصول بين النساء والرجال هنا، لا في الواجهة فقط */
+    function on() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function person(u) { return /databases/$(database)/documents/people/$(u); }
+    function group(g) { return /databases/$(database)/documents/groups/$(g); }
+    function member(g, u) { return /databases/$(database)/documents/groups/$(g)/members/$(u); }
+    function gender() { return get(person(uid())).data.gender; }
+    function myName() { return getAfter(person(uid())).data.name; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // الموضع في الخطة: المسار، وعدد الأيام المتمة، وآخر يوم
+    function place(d) {
+      return d.track is string && d.track.size() < 700 && d.track.matches('^[h1-4](:[sj][0-9]{1,3}([,|][sj][0-9]{1,3})*)?$') && d.n is int && d.n >= 0 && d.n <= 1300
+        && d.last is string && d.last.matches('^([0-9]{4}-[0-9]{2}-[0-9]{2})?$');
+    }
+
+    // الملف الشخصي: لا يقرؤه إلا صاحبه، والجنس يُكتب مرة واحدة ولا يتغير
+    match /people/{u} {
+      function ok(d) {
+        return d.keys().hasOnly(['name', 'gender', 'groups', 'seen']) && d.gender in ['f', 'm']
+          && d.name is string && d.name.size() >= 2 && d.name.size() <= 20
+          && d.groups is list && d.groups.size() <= 3 && d.seen == request.time;
+      }
+      allow get: if on() && uid() == u;
+      allow create: if on() && uid() == u && ok(request.resource.data) && request.resource.data.groups.size() == 0;
+      allow update: if on() && uid() == u && ok(request.resource.data) && request.resource.data.gender == resource.data.gender;
+    }
+
+    match /groups/{g} {
+      function named(d) { return d.name is string && d.name.size() >= 2 && d.name.size() <= 24 && d.motif is int && d.motif >= 0 && d.motif <= 5; }
+      function size() { return request.resource.data.size; }
+      function open() { return request.resource.data.open == (size() < 8); }
+      function idle() { return resource.data.timer == null || request.time > resource.data.timer.at + duration.value(resource.data.timer.min * 60 + 10, 's'); }
+      function joining() {
+        return changed().hasOnly(['size', 'open']) && size() == resource.data.size + 1 && size() <= 8 && open()
+          && !exists(member(g, uid())) && existsAfter(member(g, uid()));
+      }
+      function leaving() {
+        return changed().hasOnly(['size', 'open', 'owner']) && size() == resource.data.size - 1 && size() >= 1 && open()
+          && exists(member(g, uid())) && !existsAfter(member(g, uid()))
+          && existsAfter(member(g, request.resource.data.owner))
+          && (request.resource.data.owner == resource.data.owner || resource.data.owner == uid());
+      }
+      function removing() { // إخراج عضو من صاحب القروب
+        return resource.data.owner == uid() && changed().hasOnly(['size', 'open']) && size() == resource.data.size - 1 && size() >= 1 && open();
+      }
+      function timing() {
+        let t = request.resource.data.timer;
+        return changed().hasOnly(['timer']) && exists(member(g, uid())) && (
+          t == null ? (resource.data.timer != null && (resource.data.timer.by == uid() || resource.data.owner == uid()))
+            : (idle() && t.keys().hasOnly(['at', 'min', 'by', 'k']) && t.k is int && t.at == request.time && t.min in [15, 25, 45, 60] && t.by == uid()));
+      }
+      allow read: if on() && resource.data.gender == gender();
+      allow create: if on() && request.resource.data.keys().hasOnly(['name', 'motif', 'gender', 'owner', 'size', 'open', 'at', 'timer'])
+        && named(request.resource.data) && request.resource.data.gender == gender() && request.resource.data.owner == uid()
+        && size() == 1 && open() && request.resource.data.at == request.time && request.resource.data.timer == null
+        && existsAfter(member(g, uid()));
+      allow update: if on() && resource.data.gender == gender() && (joining() || leaving() || removing() || timing()
+        || (resource.data.owner == uid() && changed().hasOnly(['name', 'motif']) && named(request.resource.data)));
+      allow delete: if on() && resource.data.owner == uid() && resource.data.size == 1 && !existsAfter(member(g, uid()));
+
+      match /members/{u} {
+        function ok(d) { return d.keys().hasOnly(['name', 'track', 'n', 'last', 'sit', 'at']) && place(d) && d.sit is int && d.name == myName(); }
+        allow read: if on() && exists(member(g, uid()));
+        allow create: if on() && uid() == u && ok(request.resource.data) && request.resource.data.at == request.time
+          && getAfter(group(g)).data.gender == gender()
+          && (!exists(group(g)) || (getAfter(group(g)).data.size == get(group(g)).data.size + 1
+            && !exists(/databases/$(database)/documents/groups/$(g)/out/$(uid()))));
+        allow update: if on() && uid() == u && ok(request.resource.data) && request.resource.data.at == resource.data.at;
+        allow delete: if on() && (uid() == u || get(group(g)).data.owner == uid())
+          && (!existsAfter(group(g)) || getAfter(group(g)).data.size == get(group(g)).data.size - 1);
+      }
+      // من أُخرج من القروب لا يعود إليه
+      match /out/{u} {
+        allow create: if on() && u != uid() && get(group(g)).data.owner == uid() && request.resource.data.keys().hasOnly(['at']);
+      }
+    }
+
+    // من يبحث عن رفيق للخطة، ويظهر باختياره فقط
+    match /seekers/{u} {
+      allow read: if on() && resource.data.gender == gender();
+      allow create, update: if on() && uid() == u && request.resource.data.keys().hasOnly(['gender', 'name', 'track', 'n', 'last', 'at'])
+        && request.resource.data.gender == gender() && request.resource.data.name == myName() && place(request.resource.data);
+      allow delete: if on() && uid() == u;
+    }
+
+    // طلب الصداقة: يراه طرفاه وحدهما. ids[0] المرسل وids[1] المستقبل
+    match /links/{id} {
+      function mine(w) { return w.keys().hasOnly(['name', 'track', 'n', 'last']) && place(w) && w.name == myName(); }
+      function onlyMe() { return request.resource.data.who.diff(resource.data.who).affectedKeys().hasOnly([uid()]) && mine(request.resource.data.who[uid()]); }
+      allow read: if on() && uid() in resource.data.ids;
+      allow create: if on() && request.resource.data.keys().hasOnly(['ids', 'gender', 'state', 'who', 'at'])
+        && request.resource.data.ids.size() == 2 && request.resource.data.ids[0] == uid() && request.resource.data.ids[1] != uid()
+        && id == (request.resource.data.ids[0] < request.resource.data.ids[1] ? request.resource.data.ids[0] + '_' + request.resource.data.ids[1] : request.resource.data.ids[1] + '_' + request.resource.data.ids[0])
+        && request.resource.data.gender == gender() && get(person(request.resource.data.ids[1])).data.gender == gender()
+        && request.resource.data.state == 'wait' && request.resource.data.at == request.time
+        && request.resource.data.who.keys().hasOnly([uid()]) && mine(request.resource.data.who[uid()]);
+      allow update: if on() && uid() in resource.data.ids && (
+        (changed().hasOnly(['who']) && onlyMe() && (resource.data.state == 'yes' || (resource.data.state == 'wait' && uid() == resource.data.ids[0])))
+        || (uid() == resource.data.ids[1] && resource.data.state == 'wait' && (
+          (request.resource.data.state == 'yes' && changed().hasOnly(['state', 'who']) && onlyMe())
+          || (request.resource.data.state == 'no' && changed().hasOnly(['state'])))));
+      allow delete: if on() && uid() in resource.data.ids && (resource.data.state == 'yes'
+        || (resource.data.state == 'wait' && uid() == resource.data.ids[0]) || (resource.data.state == 'no' && uid() == resource.data.ids[1]));
+    }
+
+    // البلاغات تُكتب فقط، وتُقرأ من لوحة Firebase
+    match /reports/{id} {
+      allow create: if on() && request.resource.data.keys().hasOnly(['by', 'kind', 'target', 'name', 'at']) && request.resource.data.by == uid()
+        && request.resource.data.kind in ['group', 'person'] && request.resource.data.target is string && request.resource.data.target.size() < 100
+        && request.resource.data.name is string && request.resource.data.name.size() < 40 && request.resource.data.at == request.time;
     }
   }
 }
