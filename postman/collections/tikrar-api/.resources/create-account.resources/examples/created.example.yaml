@@ -1,0 +1,19 @@
+$kind: http-example
+name: created
+request:
+  url: '{{base_url}}/v1/accounts'
+  method: POST
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    - key: Content-Type
+      value: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "accountId": "example-account",
+        "token": "example-token",
+        "recoveryCode": "ABCD-EFGH-JKLM"
+      }

@@ -5,7 +5,7 @@
 :root[data-mode=light]{color-scheme:light!important}:root[data-mode=dark]{color-scheme:dark!important}
 *{box-sizing:border-box;min-width:0}
 html{height:100%;overflow-x:clip}
-body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.6 "Readex Pro",Tahoma,sans-serif;overflow-x:clip;padding-bottom:96px}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:14px/1.6 "Readex Pro",Tahoma,sans-serif;overflow-x:clip;padding-bottom:96px;padding-top:env(safe-area-inset-top,0)}
 body.demo{padding-bottom:130px}
 h1,h2,h3{font-weight:600;line-height:1.35;margin:0;text-wrap:balance}
 h1{font-family:"Reem Kufi","Readex Pro",Tahoma,sans-serif;font-weight:700}h2{font-size:17px}h3{font-size:15px}p{margin:0}
@@ -182,7 +182,7 @@ body.focus{overflow:hidden}
 .code{width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px;resize:none;overflow-wrap:anywhere}@media(pointer:coarse){.code{font-size:16px}}
 /* شاشة الدخول */
 .entry{position:relative;max-width:380px;min-height:calc(100dvh - 70px);margin:auto;padding:64px 22px 20px;display:grid;align-content:center;justify-items:center;gap:12px;text-align:center}.entry h1{font-size:34px}.entry .btn{margin-top:10px;min-height:50px}.entry a.btn{display:flex;align-items:center;justify-content:center}
-.entry .lang{position:absolute;top:16px;inset-inline-end:18px}.logo{width:72px;height:72px;border-radius:22px;background:#000;display:grid;place-items:center}.logo svg{width:50px;height:auto}
+.entry .lang{position:absolute;top:max(16px,env(safe-area-inset-top,0px));inset-inline-end:18px}.legal{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:8px;margin-bottom:28px}.logo{width:72px;height:72px;border-radius:22px;background:#000;display:grid;place-items:center}.logo svg{width:50px;height:auto}
 .brand{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600}.brand svg{width:20px;height:20px;flex:none}.entry .brand+.brand{margin-top:0}.brand.google{background:#fff;color:#1f1f1f;border-color:#747775}.brand.apple{background:#000;color:#fff;border-color:#000}:root[data-mode=dark] .brand.apple{background:#fff;color:#000;border-color:#fff}
 /* الشعار: بجانب الاسم، وتوقيعًا أسفل الضبط، وعند الفتح */
 .named{margin-bottom:8px;display:flex;align-items:center;gap:10px}.named i,.sig i{color:var(--goldink);display:grid}.named svg{width:36px;height:auto}

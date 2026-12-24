@@ -1,0 +1,205 @@
+openapi: 3.0.3
+info:
+  title: Thabit API
+  version: 1.0.0
+  description: Sync and groups API for the Thabit memorisation app. Progress is stored in MongoDB.
+servers:
+  - url: http://127.0.0.1:8787
+  - url: https://tikrar.onrender.com
+
+paths:
+  /health:
+    get:
+      summary: Check that the API and MongoDB are reachable
+      operationId: getHealth
+      responses:
+        '200':
+          description: API is ready
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        '503':
+          description: MongoDB is unreachable
+  /v1/accounts:
+    post:
+      summary: Create a sync account
+      operationId: createAccount
+      responses:
+        '201':
+          description: Account created. The recovery code is shown once.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+  /v1/sessions:
+    post:
+      summary: Restore a session with a recovery code
+      operationId: createSession
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [recoveryCode]
+              properties:
+                recoveryCode: { type: string }
+      responses:
+        '200':
+          description: Session restored
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          description: Recovery code is invalid
+  /v1/progress:
+    get:
+      summary: Read saved progress
+      operationId: getProgress
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Saved progress
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Progress'
+        '401':
+          description: Missing or invalid token
+        '404':
+          description: No progress saved yet
+    put:
+      summary: Save progress
+      operationId: putProgress
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Progress'
+      responses:
+        '200':
+          description: Progress saved
+        '400':
+          description: Invalid payload
+        '401':
+          description: Missing or invalid token
+  /v1/account:
+    delete:
+      summary: Delete the account, progress, profile, memberships, and requests
+      operationId: deleteAccount
+      security: [{ bearerAuth: [] }]
+      responses:
+        '204':
+          description: Account deleted
+        '401':
+          description: Missing or invalid token
+  /v1/time:
+    get:
+      summary: Server clock in milliseconds
+      operationId: getTime
+      responses:
+        '200':
+          description: Server time
+  /v1/me:
+    get:
+      summary: Read the signed-in profile
+      operationId: getMe
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Profile or null
+    post:
+      summary: Create the profile once
+      operationId: createMe
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201':
+          description: Profile created
+    patch:
+      summary: Change the display name
+      operationId: renameMe
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Name updated
+  /v1/groups:
+    get:
+      summary: List open groups for the signed-in gender
+      operationId: listGroups
+      security: [{ bearerAuth: [] }]
+      responses:
+        '200':
+          description: Open groups
+    post:
+      summary: Create a group
+      operationId: createGroup
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201':
+          description: Group created
+  /v1/groups/{id}:
+    get:
+      summary: Read one group if the gender matches
+      operationId: getGroup
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Group
+        '403':
+          description: permission-denied
+  /v1/groups/{id}/join:
+    post:
+      summary: Join a group
+      operationId: joinGroup
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Joined
+        '404':
+          description: gone
+        '409':
+          description: full
+  /v1/reports:
+    post:
+      summary: Save a report
+      operationId: createReport
+      security: [{ bearerAuth: [] }]
+      responses:
+        '201':
+          description: Report saved
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    Session:
+      type: object
+      required: [accountId, token]
+      properties:
+        accountId: { type: string }
+        token: { type: string }
+        recoveryCode: { type: string }
+    Progress:
+      type: object
+      required: [upd, json]
+      properties:
+        upd: { type: number }
+        json: { type: string, maxLength: 299999 }

@@ -1,0 +1,24 @@
+$kind: http-request
+method: PUT
+url: '{{base_url}}/v1/progress'
+order: 4000
+headers:
+  - key: Content-Type
+    value: application/json
+  - key: Authorization
+    value: 'Bearer {{token}}'
+body:
+  type: json
+  content: |-
+    {
+      "upd": 1,
+      "json": "{\"n\":1}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('progress saved', () => {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.json().ok).to.eql(true);
+      });

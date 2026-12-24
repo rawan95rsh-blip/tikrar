@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>سياسة الخصوصية — ثَبِت</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="app.css">
+<style>
+body{padding:max(24px,env(safe-area-inset-top)) 18px max(32px,env(safe-area-inset-bottom));max-width:680px;margin:auto}
+h1{font-size:28px;margin-bottom:8px}h2{margin-top:22px}p,li{margin:8px 0}ul{padding-inline-start:22px}
+.lang{display:flex;gap:8px;margin-bottom:18px}
+</style>
+</head>
+<body>
+<p class="lang"><a href="?lang=ar">العربية</a> · <a href="?lang=en">English</a></p>
+<article id="ar">
+<h1>سياسة الخصوصية</h1>
+<p>تطبيق ثَبِت رفيق شخصي لحفظ القرآن. هذه السياسة توضّح ما يُجمع وكيف يُستخدم.</p>
+<h2>ما الذي يُجمع</h2>
+<ul>
+<li>إذا تابعت على هذا الجهاز فقط: تُحفظ خطتك وتقدمك في الجهاز نفسه، ولا تُرسل إلى خادم.</li>
+<li>إذا أنشأت حساب مزامنة: يُحفظ رمز استعادة مشفّر، وخطة الحفظ والتقدم في قاعدة MongoDB الخاصة بالتطبيق. خادم المزامنة يعمل على Render.</li>
+<li>عند دخول القروبات يُحفظ الاسم الظاهر، والجنس، والموضع في الخطة (المسار وعدد الأيام وآخر يوم مؤكد).</li>
+<li>تُحفظ عضوية القروبات وطلبات الصداقة للخطة، ويظهر الاسم والموضع لأعضاء القروب أو الصديق بعد القبول فقط، وكل ذلك مفصول بين النساء والرجال.</li>
+<li>إذا أرسلت بلاغًا عن قروب أو شخص، يُحفظ البلاغ لتراجعه إدارة التطبيق.</li>
+<li>الميكروفون يُستخدم فقط أثناء خطوة التسجيل. المقطع يبقى على الجهاز للمراجعة ثم يُحذف بعد إتمام الخطوة، ولا يُرفع إلى الخادم.</li>
+</ul>
+<h2>الاستخدام</h2>
+<p>تُستخدم البيانات لتشغيل خطة الحفظ ومزامنة تقدمك بين أجهزتك إن أنشأت حسابًا، ولتشغيل القروبات وطلبات الصداقة. لا إعلانات، ولا بيع للبيانات، ولا تتبّع لأغراض تسويقية.</p>
+<h2>الأطراف الأخرى</h2>
+<p>خطوط المصحف والتلاوة تُحمَّل من مصادرها عند الحاجة لعرض الصفحة أو تشغيل التلاوة. عند تفعيل المزامنة يستضيف Render خادم التطبيق، وتُحفظ بيانات الحساب في MongoDB Atlas.</p>
+<h2>الاحتفاظ والحذف</h2>
+<p>تبقى بيانات الحساب ما دام الحساب قائمًا. يمكنك حذف الحساب من الضبط داخل التطبيق؛ يُحذف عندها الحساب وبيانات التقدم والملف والقروبات والطلبات المرتبطة به. بيانات الجهاز تُمسح بتسجيل الخروج أو بحذف التطبيق.</p>
+<h2>التواصل</h2>
+<p>لأي سؤال عن الخصوصية راجع صفحة <a href="support.html">الدعم</a>.</p>
+</article>
+<article id="en" hidden>
+<h1>Privacy Policy</h1>
+<p>Thabit is a personal Quran memorisation companion. This policy explains what is collected and how it is used.</p>
+<h2>What is collected</h2>
+<ul>
+<li>If you continue on this device only, your plan and progress stay on the device and are not sent to a server.</li>
+<li>If you create a sync account, a hashed recovery code is stored, along with your memorisation plan and progress in the app’s MongoDB database. The sync server runs on Render.</li>
+<li>When you join groups, the app stores your display name, gender, and place in the plan (track, completed days, and last confirmed day).</li>
+<li>Group memberships and plan-friend requests are stored. Your name and place are shown only to group members, or to a friend after a request is accepted, and women’s data is kept separate from men’s.</li>
+<li>If you report a group or a person, the report is stored for the app owner to review.</li>
+<li>The microphone is used only during the recording step. The clip stays on the device for review and is discarded after the step. It is not uploaded.</li>
+</ul>
+<h2>Use</h2>
+<p>Data is used to run your memorisation plan and, if you create an account, to sync progress across your devices and to run groups and friend requests. There are no ads, no sale of data, and no marketing tracking.</p>
+<h2>Third parties</h2>
+<p>Mushaf fonts and recitation audio are loaded from their sources when a page or recitation is needed. When sync is enabled, Render hosts the app server and account data is stored in MongoDB Atlas.</p>
+<h2>Retention and deletion</h2>
+<p>Account data is kept while the account exists. You can delete the account from Settings in the app; the account, progress, profile, memberships, and requests are then deleted. Device data is cleared by signing out or deleting the app.</p>
+<h2>Contact</h2>
+<p>For privacy questions, see the <a href="support.html">Support</a> page.</p>
+</article>
+<script>
+const en = new URLSearchParams(location.search).get('lang') === 'en' || document.documentElement.lang === 'en';
+if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.getElementById('ar').hidden = true; document.getElementById('en').hidden = false; document.title = 'Privacy Policy — Thabit'; }
+</script>
+</body>
+</html>

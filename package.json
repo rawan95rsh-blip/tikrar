@@ -1,0 +1,24 @@
+{
+  "name": "tikrar",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Thabit Quran memorisation companion",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "copy": "node scripts/copy-www.js",
+    "sync": "npm run copy && npx cap sync ios",
+    "ios": "npm run sync && npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.3",
+    "express": "^5.1.0",
+    "mongodb": "^7.9.1"
+  }
+}

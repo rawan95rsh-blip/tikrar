@@ -1,0 +1,17 @@
+name: render
+values:
+  - key: base_url
+    value: ''
+    enabled: true
+    type: default
+    description: Render URL, for example https://tikrar.onrender.com
+  - key: token
+    value: ''
+    enabled: true
+    type: secret
+    description: Session token returned by create account or restore session
+  - key: recovery_code
+    value: ''
+    enabled: true
+    type: secret
+    description: Recovery code returned once when the account is created

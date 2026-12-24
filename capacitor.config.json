@@ -1,0 +1,22 @@
+{
+  "appId": "com.rawanalshatri.tikrar",
+  "appName": "ثَبِت",
+  "webDir": "www",
+  "server": {
+    "iosScheme": "capacitor",
+    "allowNavigation": [
+      "cdn.mp3quran.net",
+      "cdn.jsdelivr.net",
+      "fonts.googleapis.com",
+      "fonts.gstatic.com",
+      "127.0.0.1",
+      "localhost",
+      "*.onrender.com"
+    ]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#faf6ef",
+    "preferredContentMode": "mobile"
+  }
+}

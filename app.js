@@ -58,10 +58,9 @@ const clock = () => Date.now() + (demo ? off * 864e5 : 0);
 const now = () => new Date(clock());
 const today = () => E.key(now());
 
-/* الدخول والخروج: الحساب هو حساب Claude الذي فُتح به التطبيق (ويُدخل إليه بـ Apple أو Google)، فلا كلمات مرور هنا.
-   الخروج يمحو نسخة هذا الجهاز بعد التأكد من حفظها في الحساب، ويعيدها الدخول منه */
+/* الدخول والخروج: في الموقع المستقل حساب برمز استعادة، وداخل Claude حساب Claude. الخروج يمحو نسخة هذا الجهاز بعد التأكد من حفظها. */
 const flag = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) === '1'; v ? localStorage.setItem(k, '1') : localStorage.removeItem(k); } catch { return false; } };
-// في الموقع المستقل يوفر cloud.js دخولًا فعليًا بـ Google وApple؛ وداخل Claude لا وجود له
+// في الموقع المستقل يوفر cloud.js حساب المزامنة؛ وداخل Claude لا وجود له
 const cloud = window.tikrarCloud;
 let out = !cloud && flag('tikrar.out'), entered = !!cloud || flag('tikrar.in'), parked = null, unsub = null;
 let doc = null, dbState = 'wait', saving = false, dirty = false, saveT = 0;
@@ -224,27 +223,42 @@ const MODES = () => [['solo', L('وحدي', 'Alone')], ['friend', L('مع صدي
 const withSeg = v => seg(L('الحفظ', 'Memorise'), 'with', v, MODES(), 'n3');
 let kept = null; // يبقى الأصدقاء عند تغيير المسار
 const company = () => { const k = S || kept || {}; return { with: k.with || 'solo', friends: k.friends || [], me: k.me || null }; };
-const BRAND = {
-  google: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>',
-  apple: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>',
-};
+function legalLinks() {
+  return `<p class="legal small"><a href="privacy.html">${L('سياسة الخصوصية', 'Privacy Policy')}</a><a href="support.html">${L('الدعم', 'Support')}</a></p>`;
+}
 function drawSignIn() {
   $('#nav').hidden = true; $('#top').innerHTML = ''; document.body.classList.remove('demo');
-  const b = (k, t) => `<button class="btn wide brand ${k}" data-a="signin" data-v="${k}">${BRAND[k]}<span>${t}</span></button>`;
   $('#main').innerHTML = `<div class="entry"><div class="lang">${langSeg()}</div><div class="logo" aria-hidden="true">${IC.mark}</div><h1>${L('ثَبِت', 'Thabit')}</h1><p>${L('رفيق الحفظ والإتقان', 'Your memorisation companion')}</p>
-  ${cloud.missing ? `<p class="tip">${L('لم يُربط الموقع بقاعدة البيانات بعد. أكمل ملف config.js.', 'The site is not connected yet. Complete config.js.')}</p>` : (cloud.apple ? b('apple', L('المتابعة باستخدام Apple', 'Continue with Apple')) : '') + b('google', L('المتابعة باستخدام Google', 'Continue with Google'))}
-  <p class="small mute">${L('يُستخدم حسابك للدخول وحفظ تقدمك فقط.', 'Your account is used only to sign in and save your progress.')}</p></div>`;
+  ${cloud.missing ? '' : `<button class="btn main wide" data-a="create">${L('إنشاء حساب للمزامنة', 'Create a sync account')}</button>
+  <button class="btn wide" data-a="restore">${L('الدخول برمز الاستعادة', 'Sign in with a recovery code')}</button>`}
+  <button class="btn wide" data-a="local">${L('المتابعة على هذا الجهاز', 'Continue on this device')}</button>
+  <p class="small mute">${cloud.missing ? L('يُحفظ التقدم في هذا الجهاز فقط.', 'Progress is saved on this device only.') : L('الحساب اختياري، ويُستخدم لحفظ تقدمك ومزامنته فقط.', 'An account is optional and is used only to save and sync your progress.')}</p>
+  ${legalLinks()}</div>`;
 }
-async function signIn(b) {
-  const all = document.querySelectorAll('[data-a=signin]'); all.forEach(x => x.disabled = true);
-  try { const u = await cloud.signIn(b.dataset.v); location.hash = 'today'; start(u); rise($('#main')); }
-  catch (e) {
-    all.forEach(x => x.disabled = false); const c = e?.code || ''; if (/popup-closed|cancelled-popup|user-cancelled/.test(c)) return;
-    toast(/popup-blocked/.test(c) ? L('منع المتصفح نافذة الدخول. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.', 'The browser blocked the sign-in window. Allow pop-ups and try again.') : /network/.test(c) ? L('تعذّر الاتصال. تحقق من الإنترنت ثم أعد المحاولة.', 'No connection. Check your internet and try again.') : L('تعذّر الدخول. أعد المحاولة.', 'Could not sign in. Please try again.') + (c ? ` (${c})` : ''));
+async function createAccount() {
+  try {
+    const { user, recoveryCode } = await cloud.createAccount();
+    flag('tikrar.local', false); location.hash = 'today'; start(user); rise($('#main'));
+    dialog(`<h2>${L('رمز الاستعادة', 'Recovery code')}</h2><p>${L('احفظ هذا الرمز. تحتاجه للدخول من جهاز آخر أو بعد تسجيل الخروج.', 'Save this code. You need it to sign in on another device or after signing out.')}</p><p class="big" style="text-align:center;letter-spacing:.08em">${esc(recoveryCode)}</p><div class="row"><button class="btn main" data-x="close">${L('حفظته', 'I saved it')}</button></div>`);
+  } catch {
+    toast(L('تعذّر إنشاء الحساب. تحقق من تشغيل الخادم ثم أعد المحاولة.', 'Could not create the account. Check that the server is running and try again.'));
   }
 }
+function restoreAccount() {
+  dialog(`<h2>${L('رمز الاستعادة', 'Recovery code')}</h2><p>${L('أدخل الرمز الذي حفظته عند إنشاء الحساب.', 'Enter the code you saved when the account was created.')}</p><input id="rc" autocomplete="one-time-code" style="width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);text-align:center"><div class="row"><button class="btn main" data-x="yes">${L('دخول', 'Sign in')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, async (x, d, b) => {
+    if (x !== 'yes') return d.close();
+    b.disabled = true;
+    try {
+      const user = await cloud.restoreAccount($('#rc').value);
+      d.close(); flag('tikrar.local', false); location.hash = 'today'; start(user); rise($('#main'));
+    } catch {
+      b.disabled = false; toast(L('رمز الاستعادة غير صحيح.', 'That recovery code is not valid.'));
+    }
+  });
+  $('#rc')?.focus();
+}
 function start(user) { // بعد معرفة الحساب: نسخة الجهاز أولًا ثم ما في الحساب
-  out = !user; if (!user) return draw(); own(user.uid); dbState = 'wait'; boot(); if (!S) draw(); connect();
+  out = !user; if (!user) return draw(); flag('tikrar.local', false); own(user.uid); dbState = 'wait'; boot(); if (!S) draw(); connect();
 }
 function drawEntry() {
   if (cloud) return drawSignIn();
@@ -260,15 +274,20 @@ function enter() {
   S = parked || load(LS); parked = null; if (S && dbState === 'on') store(LS, S);
   location.hash = 'today'; draw(); scrollTo(0, 0); rise($('#main'));
 }
+function enterLocal() {
+  flag('tikrar.local', true); flag('tikrar.out', false); flag('tikrar.in', true);
+  out = false; entered = true; dbState = 'off'; boot(); if (!S) draw();
+  location.hash = 'today'; draw(); scrollTo(0, 0); rise($('#main'));
+}
 function logout() {
   if (rec) return toast(L('أنهِ التسجيل أولًا.', 'Finish the recording first.'));
   const on = dbState === 'on';
-  dialog(`<h2>${L('تسجيل الخروج؟', 'Sign out?')}</h2><p>${on ? L('يبقى تقدمك محفوظًا في حسابك، وتُمحى نسخته من هذا الجهاز. يعود كما هو عند الدخول.', 'Your progress stays in your account and is cleared from this device. It returns when you sign back in.') : L('تقدمك محفوظ في هذا المتصفح فقط، فلن يُمحى. تظهر شاشة الدخول حتى تعود.', 'Your progress is saved only in this browser, so it is not cleared. The sign-in screen shows until you return.')}</p><p class="small mute">${cloud ? esc(cloud.user()?.email || '') : L('يخرجك هذا من التطبيق، لا من حسابك في Claude.', 'This signs you out of the app, not out of your Claude account.')}</p><div class="row"><button class="btn bad" data-x="yes">${L('خروج', 'Sign out')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, async (x, d, b) => {
+  dialog(`<h2>${L('تسجيل الخروج؟', 'Sign out?')}</h2><p>${on ? L('يبقى تقدمك محفوظًا في حسابك، وتُمحى نسخته من هذا الجهاز. يعود كما هو عند الدخول.', 'Your progress stays in your account and is cleared from this device. It returns when you sign back in.') : L('تقدمك محفوظ في هذا المتصفح فقط، فلن يُمحى. تظهر شاشة الدخول حتى تعود.', 'Your progress is saved only in this browser, so it is not cleared. The sign-in screen shows until you return.')}</p><div class="row"><button class="btn bad" data-x="yes">${L('خروج', 'Sign out')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, async (x, d, b) => {
     b.disabled = true;
     if (on) { clearTimeout(saveT); for (let i = 0; i < 40 && (dirty || saving); i++) { if (!saving) await Promise.race([push(), new Promise(r => setTimeout(r, 2000))]); else await new Promise(r => setTimeout(r, 100)); if (dirty && !saving) break; } }
     d.close(); if (on && (dirty || saving)) return toast(L('لم يُحفظ آخر تقدمك في الحساب بعد. تحقق من الاتصال ثم أعد المحاولة.', 'Your latest progress is not in your account yet. Check your connection and try again.'));
-    G.stop(); if (cloud) { unsub?.(); try { await cloud.signOut(); } catch { return connect(), toast(L('تعذّر الخروج. أعد المحاولة.', 'Could not sign out. Please try again.')); } }
-    parked = on && !cloud ? S : null; out = true; if (!cloud) flag('tikrar.out', true); if (on) store(LS, null); S = null; cur = null; cm = pday = null; kept = null; crewId = null;
+    G.stop(); if (cloud && !cloud.missing) { unsub?.(); try { await cloud.signOut(); } catch { return connect(), toast(L('تعذّر الخروج. أعد المحاولة.', 'Could not sign out. Please try again.')); } }
+    parked = on && !cloud ? S : null; out = true; flag('tikrar.local', false); if (!cloud) flag('tikrar.out', true); if (on) store(LS, null); S = null; cur = null; cm = pday = null; kept = null; crewId = null;
     draw(); scrollTo(0, 0); rise($('.entry'));
   });
 }
@@ -727,7 +746,9 @@ function drawPrefs() {
   <li>${L(`أربعة أيام إجازة في الشهر عن الحفظ الجديد فقط، ويبقى الربط والمراجعة.`, `You get four days off a month from new memorisation only. Linking and review continue.`)}</li>
   <li>${L(`أربعة أيام بلا تأكيد في الشهر توجب الاستبعاد أو إعادة الدورة.`, `Four unconfirmed days in a month lead to exclusion or restarting the course.`)}</li></ul></details>
   <a class="go-row" href="#my-plan"><b>${L('خطتي وتقدمي', 'My plan and progress')}</b><i class="go">${IC.go}</i></a>${demo ? '' : `
-  <button class="btn wide exit" data-a="logout">${L('تسجيل الخروج', 'Sign out')}</button>`}
+  <button class="btn wide exit" data-a="logout">${L('تسجيل الخروج', 'Sign out')}</button>
+  ${cloud?.user?.() ? `<button class="btn wide bad" data-a="delacc">${L('حذف الحساب', 'Delete account')}</button>` : ''}`}
+  ${legalLinks()}
   <div class="sig"><i aria-hidden="true">${IC.logo}</i><b>${L('ثَبِت', 'Thabit')}</b></div>
   <p class="small mute rights">${L('جميع حقوق المنهج والخطة محفوظة لبرنامج تكرار لحفظ القرآن وإتقانه، جمعية تحفيظ القرآن بالدرعية. أُعدّ هذا التطبيق للاستخدام الشخصي، وهو غير تابع لأي جهة أو حلقة ولا يمثلها.', 'All rights to the method and plan are reserved to the Tikrar Programme for Memorising and Mastering the Quran, Quran Memorisation Association in Diriyah. This app is intended for personal use. It is not affiliated with, and does not represent, any organisation or study circle.')}</p></div>`;
 }
@@ -750,7 +771,21 @@ const ACT = {
     if (!S) return setWith(b.dataset.v); if ((S.with || 'solo') === b.dataset.v) return;
     S.with = b.dataset.v; save(); setWith(S.with); toast(S.with === 'solo' ? L('تحفظ وحدك الآن، ويبقى أصدقاؤك محفوظين.', 'You now memorise alone. Your friends stay saved.') : L('تظهر خطط أصدقائك في صفحة اليوم.', 'Your friends’ plans appear on the Today page.'));
   },
-  enter, logout, signin: signIn,
+  enter, logout, create: createAccount, restore: restoreAccount, local: enterLocal,
+  delacc() {
+    dialog(`<h2>${L('حذف الحساب؟', 'Delete account?')}</h2><p>${L('يُحذف حسابك وخطة الحفظ المحفوظة فيه حذفًا نهائيًا. لا يمكن التراجع.', 'Your account and the memorisation plan saved in it will be permanently deleted. This cannot be undone.')}</p><div class="row"><button class="btn bad" data-x="yes">${L('احذف الحساب', 'Delete account')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, async (x, d, b) => {
+      if (x !== 'yes') return d.close();
+      b.disabled = true;
+      try {
+        G.stop(); unsub?.(); await cloud.deleteAccount();
+        store(LS, null); store(LSD, null); S = null; real = null; demo = false; out = true; entered = false;
+        flag('tikrar.local', false); flag('tikrar.in', false); flag('tikrar.out', true);
+        d.close(); draw(); scrollTo(0, 0);
+      } catch {
+        b.disabled = false; toast(L('تعذّر حذف الحساب. أعد تسجيل الدخول ثم حاول مرة أخرى.', 'Could not delete the account. Sign in again and try once more.'));
+      }
+    });
+  },
   crew(b) { crewPick(b.dataset.i === crewId ? null : b.dataset.i); },
   cday(b) { crewDay += +b.dataset.d; crewDetail(); slide($('.cd dl'), +b.dataset.d); },
   'f-live'() { G.unfriend(crewId); }, 'f-mine': myCode, 'f-add': addFriend, 'f-del'(b) { const f = S.friends.find(x => x.id === b.dataset.i); dialog(`<h2>${L('حذف الصديق؟', 'Remove this friend?')}</h2><p>${L(`يُحذف ${esc(f.name)} من قائمتك فقط.`, `${esc(f.name)} is removed from your list only.`)}</p><div class="row"><button class="btn bad" data-x="yes">${L('احذف', 'Remove')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, (x, d) => { d.close(); S.friends = S.friends.filter(x => x !== f); save(); friendsChanged(); }); },
@@ -861,5 +896,11 @@ function boot() {
   if (out && !demo) S = null;
   if (S || out) draw();
 }
-if (cloud) cloud.missing ? start(null) : cloud.ready.then(start); else { boot(); connect(); }
+if (cloud) {
+  cloud.ready.then(() => {
+    if (flag('tikrar.local') && !cloud.user?.()) enterLocal();
+    else if (cloud.missing) { out = true; draw(); }
+    else start(cloud.user());
+  });
+} else { boot(); connect(); }
 }

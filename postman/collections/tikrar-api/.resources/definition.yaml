@@ -1,0 +1,6 @@
+$kind: collection
+name: Thabit API
+description: Sync and groups API for Thabit. Progress is stored in MongoDB.
+variables:
+  - key: base_url
+    value: 'http://127.0.0.1:8787'

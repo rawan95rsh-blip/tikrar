@@ -1,0 +1,17 @@
+name: local
+values:
+  - key: base_url
+    value: 'http://127.0.0.1:8787'
+    enabled: true
+    type: default
+    description: Local Tikrar API
+  - key: token
+    value: ''
+    enabled: true
+    type: secret
+    description: Session token returned by create account or restore session
+  - key: recovery_code
+    value: ''
+    enabled: true
+    type: secret
+    description: Recovery code returned once when the account is created

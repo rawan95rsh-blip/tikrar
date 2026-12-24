@@ -1,3 +1,16 @@
 .DS_Store
+app-icon.zip
 *.p8
 .env
+.env.*
+node_modules/
+www/
+ios/App/Pods/
+ios/App/Podfile.lock
+ios/App/App/public/
+ios/App/build/
+ios/App/output/
+ios/DerivedData/
+ios/App/App.xcodeproj/xcuserdata/
+ios/App/App.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcuserstate

@@ -1,0 +1,23 @@
+$kind: http-request
+method: POST
+url: '{{base_url}}/v1/sessions'
+order: 3000
+headers:
+  - key: Content-Type
+    value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "recoveryCode": "{{recovery_code}}"
+    }
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('session restored', () => {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.token).to.be.a('string');
+        pm.environment.set('token', body.token);
+      });

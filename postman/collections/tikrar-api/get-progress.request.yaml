@@ -1,0 +1,17 @@
+$kind: http-request
+method: GET
+url: '{{base_url}}/v1/progress'
+order: 5000
+headers:
+  - key: Authorization
+    value: 'Bearer {{token}}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('progress returned', () => {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.upd).to.eql(1);
+        pm.expect(body.json).to.eql('{"n":1}');
+      });
