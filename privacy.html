@@ -15,45 +15,55 @@ h1{font-size:28px;margin-bottom:8px}h2{margin-top:22px}p,li{margin:8px 0}ul{padd
 <p class="lang"><a href="?lang=ar">العربية</a> · <a href="?lang=en">English</a></p>
 <article id="ar">
 <h1>سياسة الخصوصية</h1>
-<p>تطبيق ثَبِت رفيق شخصي لحفظ القرآن. هذه السياسة توضّح ما يُجمع وكيف يُستخدم.</p>
+<p>تطبيق ثَبِت رفيق لحفظ القرآن ومتابعة خطة الحفظ. هذه السياسة توضّح ما يُجمع وكيف يُستخدم، سواء تابعت على جهازك أو أنشأت حساب مزامنة.</p>
 <h2>ما الذي يُجمع</h2>
 <ul>
-<li>إذا تابعت على هذا الجهاز فقط: تُحفظ خطتك وتقدمك في الجهاز نفسه، ولا تُرسل إلى خادم.</li>
-<li>إذا أنشأت حساب مزامنة: يُحفظ رمز استعادة مشفّر، وخطة الحفظ والتقدم في قاعدة MongoDB الخاصة بالتطبيق. خادم المزامنة يعمل على Render.</li>
-<li>عند دخول القروبات يُحفظ الاسم الظاهر، والجنس، والموضع في الخطة (المسار وعدد الأيام وآخر يوم مؤكد).</li>
-<li>تُحفظ عضوية القروبات وطلبات الصداقة للخطة، ويظهر الاسم والموضع لأعضاء القروب أو الصديق بعد القبول فقط، وكل ذلك مفصول بين النساء والرجال.</li>
-<li>إذا أرسلت بلاغًا عن قروب أو شخص، يُحفظ البلاغ لتراجعه إدارة التطبيق.</li>
+<li>على الجهاز: تُحفظ الخطة والتقدم والإعدادات في المتصفح أو التطبيق. إذا تابعت بدون حساب فلا تُرسل هذه البيانات إلى خادم المزامنة.</li>
+<li>جلسة المتصفح: يُحفظ رمز الجلسة ومعرّف الحساب في الجهاز حتى تبقى داخلًا بعد إغلاق الصفحة. يُحفظ أيضًا اختيار اللغة والمظهر.</li>
+<li>إذا أنشأت حساب مزامنة: يُحفظ معرّف الحساب، وتجزئة رمز الجلسة، وتجزئة رمز الاستعادة، ووقت إنشاء الحساب. رمز الاستعادة نفسه يُعرض لك مرة واحدة ولا يُحفظ نصّه في الخادم.</li>
+<li>مع الحساب تُحفظ خطة الحفظ والتقدم في قاعدة MongoDB، وتشمل المسار والسجل وإعدادات القارئ والتفسير، وقائمة الأصدقاء إن أضفتهم برمز.</li>
+<li>عند دخول القروبات يُحفظ الاسم الظاهر، والجنس، ووقت آخر ظهور، والموضع في الخطة (المسار وعدد الأيام وآخر يوم مؤكد). الجنس يُختار مرة واحدة ولا يتغير بعد الحفظ.</li>
+<li>أسماء القروبات المفتوحة تظهر لمن هم من الجنس نفسه. أعضاء القروب يرون أسماء الأعضاء ومواضعهم. إذا ظهرت للباحثين عن صديق، يرى من هم من الجنس نفسه اسمك وموضعك. طلب الصداقة يحمل الاسم والموضع، وبعد القبول يرى كل طرف موضع الآخر.</li>
+<li>إذا أرسلت بلاغًا عن قروب أو شخص، يُحفظ معرّف صاحب البلاغ ونوعه والهدف والاسم الظاهر ووقت البلاغ لتراجعه إدارة التطبيق.</li>
 <li>الميكروفون يُستخدم فقط أثناء خطوة التسجيل. المقطع يبقى على الجهاز للمراجعة ثم يُحذف بعد إتمام الخطوة، ولا يُرفع إلى الخادم.</li>
+<li>إذا فعّلت الإشعارات، يطلب التطبيق إذن الجهاز. تذكير الساعة 6 مساءً إذا لم يُؤكَّد الورد يُجدول على الجهاز ولا يُرسل إلى الخادم.</li>
+<li>إذا فعّلت إشعار إتمام الأصدقاء في تطبيق iOS، يُحفظ رمز إشعارات الجهاز في الحساب لإرسال إشعار عندما يؤكّد صديق مقبول ورده. يُحذف الرمز عند إيقاف الإشعار أو حذف الحساب. أصدقاء الرمز اليدوي لا يشملهم هذا الإشعار.</li>
 </ul>
 <h2>الاستخدام</h2>
-<p>تُستخدم البيانات لتشغيل خطة الحفظ ومزامنة تقدمك بين أجهزتك إن أنشأت حسابًا، ولتشغيل القروبات وطلبات الصداقة. لا إعلانات، ولا بيع للبيانات، ولا تتبّع لأغراض تسويقية.</p>
+<p>تُستخدم البيانات لتشغيل خطة الحفظ، وإبقاء جلستك، ومزامنة تقدمك بين أجهزتك إن أنشأت حسابًا، ولتشغيل القروبات وطلبات الصداقة ومراجعة البلاغات. لا إعلانات، ولا بيع للبيانات، ولا تتبّع لأغراض تسويقية.</p>
 <h2>الأطراف الأخرى</h2>
-<p>خطوط المصحف والتلاوة تُحمَّل من مصادرها عند الحاجة لعرض الصفحة أو تشغيل التلاوة. عند تفعيل المزامنة يستضيف Render خادم التطبيق، وتُحفظ بيانات الحساب في MongoDB Atlas.</p>
+<p>خطوط الواجهة تُحمَّل من Google Fonts، وخطوط صفحات المصحف من jsDelivr، والتلاوة من cdn.mp3quran.net عند تشغيلها. نص الصفحات والتفسير داخل التطبيق يُحمَّل من ملفات التطبيق نفسه. فتح الكتاب الكامل للتفسير ينقلك إلى tikrar.net. عند تفعيل المزامنة يستضيف Render خادم التطبيق، وتُحفظ بيانات الحساب في MongoDB Atlas.</p>
 <h2>الاحتفاظ والحذف</h2>
-<p>تبقى بيانات الحساب ما دام الحساب قائمًا. يمكنك حذف الحساب من الضبط داخل التطبيق؛ يُحذف عندها الحساب وبيانات التقدم والملف والقروبات والطلبات المرتبطة به. بيانات الجهاز تُمسح بتسجيل الخروج أو بحذف التطبيق.</p>
+<p>تبقى بيانات الحساب ما دام الحساب قائمًا. يمكنك حذف الحساب من الضبط داخل التطبيق؛ يُحذف عندها الحساب والتقدم والملف وعضوية القروبات وطلبات الصداقة وقائمة الباحثين المرتبطة به. البلاغات التي أُرسلت سابقًا قد تبقى لمراجعة الإدارة.</p>
+<p>إذا كان لديك حساب مزامنة، تسجيل الخروج يمسح نسخة التقدم ورمز الجلسة من هذا الجهاز، ويبقى التقدم في الحساب. إذا تابعت بدون حساب، تسجيل الخروج يعيد شاشة الدخول ولا يمسح التقدم من هذا المتصفح. حذف التطبيق أو مسح بيانات الموقع يزيل بيانات الجهاز. إعداد اللغة والمظهر قد يبقى حتى تمسح بيانات الموقع.</p>
 <h2>التواصل</h2>
-<p>لأي سؤال عن الخصوصية راجع صفحة <a href="support.html">الدعم</a>.</p>
+<p>لأي سؤال عن الخصوصية أو طلب يتعلق ببياناتك، استخدم صفحة <a href="support.html">الدعم</a>. هذه الصفحة هي قناة التواصل الحالية.</p>
 </article>
 <article id="en" hidden>
 <h1>Privacy Policy</h1>
-<p>Thabit is a personal Quran memorisation companion. This policy explains what is collected and how it is used.</p>
+<p>Thabit is a Quran memorisation companion for following a memorisation plan. This policy explains what is collected and how it is used, whether you continue on your device or create a sync account.</p>
 <h2>What is collected</h2>
 <ul>
-<li>If you continue on this device only, your plan and progress stay on the device and are not sent to a server.</li>
-<li>If you create a sync account, a hashed recovery code is stored, along with your memorisation plan and progress in the app’s MongoDB database. The sync server runs on Render.</li>
-<li>When you join groups, the app stores your display name, gender, and place in the plan (track, completed days, and last confirmed day).</li>
-<li>Group memberships and plan-friend requests are stored. Your name and place are shown only to group members, or to a friend after a request is accepted, and women’s data is kept separate from men’s.</li>
-<li>If you report a group or a person, the report is stored for the app owner to review.</li>
+<li>On the device: your plan, progress, and settings are stored in the browser or app. If you continue without an account, this data is not sent to the sync server.</li>
+<li>Browser session: the session token and account id are stored on the device so you stay signed in after closing the page. Language and appearance choices are also stored.</li>
+<li>If you create a sync account, the app stores the account id, a hash of the session token, a hash of the recovery code, and the account creation time. The recovery code itself is shown to you once and is not stored in plain text on the server.</li>
+<li>With an account, your memorisation plan and progress are stored in MongoDB, including the track, log, reciter and tafsir settings, and your friends list if you added friends by code.</li>
+<li>When you join groups, the app stores your display name, gender, last-seen time, and place in the plan (track, completed days, and last confirmed day). Gender is chosen once and cannot be changed after it is saved.</li>
+<li>Open group names are shown to people of the same gender. Group members see member names and places. If you appear to people looking for a friend, people of the same gender can see your name and place. A friend request includes name and place, and after it is accepted each person can see the other’s place.</li>
+<li>If you report a group or a person, the app stores the reporter id, report type, target, display name, and time for the app owner to review.</li>
 <li>The microphone is used only during the recording step. The clip stays on the device for review and is discarded after the step. It is not uploaded.</li>
+<li>If you turn notifications on, the app asks the device for permission. The 6 pm reminder, when today’s portion is not confirmed, is scheduled on the device and is not sent to the server.</li>
+<li>If you turn on friend-completion notifications in the iOS app, the device notification token is stored with the account so a notification can be sent when an accepted friend confirms the day’s portion. The token is deleted when you turn the notification off or delete the account. Friends added by a manual code are not included.</li>
 </ul>
 <h2>Use</h2>
-<p>Data is used to run your memorisation plan and, if you create an account, to sync progress across your devices and to run groups and friend requests. There are no ads, no sale of data, and no marketing tracking.</p>
+<p>Data is used to run your memorisation plan, keep your session, sync progress across your devices if you create an account, and run groups, friend requests, and report review. There are no ads, no sale of data, and no marketing tracking.</p>
 <h2>Third parties</h2>
-<p>Mushaf fonts and recitation audio are loaded from their sources when a page or recitation is needed. When sync is enabled, Render hosts the app server and account data is stored in MongoDB Atlas.</p>
+<p>Interface fonts load from Google Fonts, mushaf page fonts from jsDelivr, and recitation audio from cdn.mp3quran.net when played. Page and tafsir text inside the app load from the app’s own files. Opening the full tafsir book takes you to tikrar.net. When sync is enabled, Render hosts the app server and account data is stored in MongoDB Atlas.</p>
 <h2>Retention and deletion</h2>
-<p>Account data is kept while the account exists. You can delete the account from Settings in the app; the account, progress, profile, memberships, and requests are then deleted. Device data is cleared by signing out or deleting the app.</p>
+<p>Account data is kept while the account exists. You can delete the account from Settings in the app; the account, progress, profile, group memberships, friend requests, and seeker listing are then deleted. Reports already sent may remain for review.</p>
+<p>If you have a sync account, signing out clears the progress copy and session token from this device, and progress stays in the account. If you continue without an account, signing out returns you to the sign-in screen and does not clear progress from this browser. Deleting the app or clearing site data removes device data. Language and appearance settings may remain until site data is cleared.</p>
 <h2>Contact</h2>
-<p>For privacy questions, see the <a href="support.html">Support</a> page.</p>
+<p>For privacy questions or a request about your data, use the <a href="support.html?lang=en">Support</a> page. That page is the current contact channel.</p>
 </article>
 <script>
 const en = new URLSearchParams(location.search).get('lang') === 'en' || document.documentElement.lang === 'en';

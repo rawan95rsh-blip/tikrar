@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const fs = require('fs');
+const http2 = require('http2');
 const path = require('path');
 const express = require('express');
 const { MongoClient } = require('mongodb');
@@ -10,7 +12,7 @@ const DB_NAME = process.env.MONGODB_DB || 'tikrar';
 const ROOT = __dirname;
 const PUBLIC_FILES = new Set([
   'index.html', 'app.css', 'app.js', 'cloud.js', 'config.js',
-  'engine.js', 'mushaf.js', 'groups.js', 'social.js',
+  'engine.js', 'mushaf.js', 'groups.js', 'social.js', 'notify.js', 'sw.js',
   'privacy.html', 'support.html', 'manifest.webmanifest', 'icon.png',
 ]);
 const TRACK = /^[h1-4](:[sj][0-9]{1,3}([,|][sj][0-9]{1,3})*)?$/;
@@ -40,6 +42,47 @@ const place = d => d && typeof d.track === 'string' && d.track.length < 700 && T
   && Number.isInteger(d.n) && d.n >= 0 && d.n <= 1300
   && typeof d.last === 'string' && /^([0-9]{4}-[0-9]{2}-[0-9]{2})?$/.test(d.last);
 const linkId = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
+let apnsJwt = { token: '', exp: 0 };
+function apnsKey() {
+  const raw = process.env.APNS_KEY || '';
+  if (!raw) return '';
+  if (raw.includes('BEGIN PRIVATE KEY')) return raw.replace(/\\n/g, '\n');
+  try { return fs.readFileSync(raw, 'utf8'); } catch { return ''; }
+}
+function apnsToken() {
+  const key = apnsKey(), kid = process.env.APNS_KEY_ID, team = process.env.APNS_TEAM_ID;
+  if (!key || !kid || !team) return '';
+  if (apnsJwt.token && apnsJwt.exp > Date.now() + 60e3) return apnsJwt.token;
+  const header = Buffer.from(JSON.stringify({ alg: 'ES256', kid })).toString('base64url');
+  const claims = Buffer.from(JSON.stringify({ iss: team, iat: Math.floor(Date.now() / 1000) })).toString('base64url');
+  const data = `${header}.${claims}`;
+  const sign = crypto.sign('sha256', Buffer.from(data), { key, dsaEncoding: 'ieee-p1363' });
+  apnsJwt = { token: `${data}.${sign.toString('base64url')}`, exp: Date.now() + 3000e3 };
+  return apnsJwt.token;
+}
+function sendApns(device, title, body) {
+  const jwt = apnsToken();
+  if (!jwt || !/^[0-9a-f]+$/i.test(device)) return;
+  const host = process.env.APNS_ENV === 'sandbox' ? 'api.sandbox.push.apple.com' : 'api.push.apple.com';
+  const client = http2.connect('https://' + host);
+  const req = client.request({
+    ':method': 'POST', ':path': '/3/device/' + device,
+    authorization: 'bearer ' + jwt,
+    'apns-topic': process.env.APNS_BUNDLE_ID || 'com.rawanalshatri.tikrar',
+    'apns-push-type': 'alert', 'apns-priority': '10',
+  });
+  req.setEncoding('utf8');
+  let raw = '';
+  req.on('response', headers => { req.on('data', c => { raw += c; }); req.on('end', () => { client.close(); if (headers[':status'] === 410) sendApns.drop?.(device); }); });
+  req.on('error', () => client.close());
+  req.end(JSON.stringify({ aps: { alert: { title, body }, sound: 'default' } }));
+}
+async function tellFriends(pushes, uids, name) {
+  const rows = await pushes.find({ uid: { $in: uids }, on: true }).toArray();
+  const title = 'ثَبِت', body = `${String(name || '').slice(0, 20)} أتم ورد اليوم.`;
+  sendApns.drop = device => pushes.deleteOne({ token: device }).catch(() => { });
+  for (const row of rows) sendApns(row.token, title, body);
+}
 const pub = (doc, idKey = '_id') => {
   if (!doc) return null;
   const { [idKey]: id, ...rest } = doc;
@@ -60,6 +103,7 @@ async function main() {
   const seekers = db.collection('seekers');
   const links = db.collection('links');
   const reports = db.collection('reports');
+  const pushes = db.collection('pushes');
 
   await accounts.createIndex({ tokenHash: 1 }, { unique: true });
   await accounts.createIndex({ recoveryHash: 1 }, { unique: true });
@@ -70,6 +114,8 @@ async function main() {
   await seekers.createIndex({ gender: 1 });
   await links.createIndex({ ids: 1 });
   await reports.createIndex({ at: -1 });
+  await pushes.createIndex({ token: 1 }, { unique: true });
+  await pushes.createIndex({ uid: 1 });
 
   const app = express();
   app.set('trust proxy', 1);
@@ -199,6 +245,7 @@ async function main() {
     await people.deleteOne({ _id: uid });
     await progress.deleteOne({ _id: uid });
     await accounts.deleteOne({ _id: uid });
+    await pushes.deleteMany({ uid });
     res.sendStatus(204);
   });
 
@@ -438,11 +485,24 @@ async function main() {
       if ((req.me.groups || []).includes(gid)) await members.updateOne({ gid, uid: req.uid }, { $set: patch });
     }
     const lids = Array.isArray(req.body?.links) ? req.body.links : [];
+    const doneFor = [];
     for (const id of lids) {
       const row = await links.findOne({ _id: id, ids: req.uid, state: 'yes' });
-      if (row) await links.updateOne({ _id: id }, { $set: { [`who.${req.uid}`]: patch } });
+      if (!row) continue;
+      const other = row.ids.find(x => x !== req.uid);
+      if (other && patch.last && row.who?.[req.uid]?.last !== patch.last) doneFor.push(other);
+      await links.updateOne({ _id: id }, { $set: { [`who.${req.uid}`]: patch } });
     }
     if (req.body?.seeking) await seekers.updateOne({ _id: req.uid }, { $set: { ...patch, at: now() } });
+    res.json({ ok: true });
+    if (doneFor.length) tellFriends(pushes, doneFor, req.me.name).catch(() => { });
+  });
+
+  app.post('/v1/push', auth, async (req, res) => {
+    const tokenValue = String(req.body?.token || '').replace(/[^0-9a-f]/gi, '').toLowerCase();
+    if (tokenValue.length < 20 || tokenValue.length > 400) return fail(res, 400, 'invalid');
+    if (!req.body?.on) { await pushes.deleteOne({ token: tokenValue, uid: req.uid }); return res.json({ ok: true }); }
+    await pushes.updateOne({ token: tokenValue }, { $set: { uid: req.uid, on: true, at: now() } }, { upsert: true });
     res.json({ ok: true });
   });
 

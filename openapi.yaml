@@ -5,7 +5,7 @@ info:
   description: Sync and groups API for the Thabit memorisation app. Progress is stored in MongoDB.
 servers:
   - url: http://127.0.0.1:8787
-  - url: https://tikrar.onrender.com
+  - url: https://tikrar-egdr.onrender.com
 
 paths:
   /health:

@@ -16,7 +16,12 @@
   },
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#faf6ef",
+    "backgroundColor": "#f7f6f3",
     "preferredContentMode": "mobile"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": []
+    }
   }
 }

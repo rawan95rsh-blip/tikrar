@@ -31,6 +31,10 @@
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>يستخدم ثَبِت الميكروفون لتسجيل تلاوتك ثم مراجعتها. لا يُحفظ المقطع بعد إتمام الخطوة.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UIRequiresFullScreen</key>
 	<false/>
 	<key>UIApplicationSceneManifest</key>

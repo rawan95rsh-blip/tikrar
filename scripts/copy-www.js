@@ -5,7 +5,7 @@ const root = path.join(__dirname, '..');
 const dest = path.join(root, 'www');
 const files = [
   'index.html', 'app.css', 'app.js', 'cloud.js', 'config.js',
-  'engine.js', 'mushaf.js', 'groups.js', 'social.js',
+  'engine.js', 'mushaf.js', 'groups.js', 'social.js', 'notify.js', 'sw.js',
   'privacy.html', 'support.html', 'manifest.webmanifest',
 ];
 const dirs = ['data', 'icons'];

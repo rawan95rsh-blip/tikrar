@@ -1,6 +1,4 @@
-/* اكسبلور: قروبات الحفظ، ومؤقت البدء معًا، وطلبات الصداقة للخطة.
-   التخزين في الموقع المستقل: tikrarCloud.social (ملف social.js). وداخل Claude أو في وضع التجربة أمثلة محلية للمعاينة،
-   لأن من هم خارج الحساب لا يصلون إلى بيانات الـ Artifact. */
+
 (function (root) {
   const SEATS = 8, LEAD = 10e3, MINUTES = [15, 25, 45, 60], MOTIFS = [
     '<path fill="var(--a)" d="M0 58c20-14 38-14 58 0s42 14 62 0v32H0z"/><path fill="var(--b)" d="M0 70c20-12 40-12 60 0s40 12 60 0v20H0z"/><path fill="var(--c)" d="M68 14a20 20 0 1 0 14 34 17 17 0 1 1-14-34z"/>',
@@ -21,8 +19,7 @@
     const wait = () => `<p class="small mute mid">${L('لحظة…', 'One moment…')}</p>`;
     const uid = () => B.id();
 
-    /* ---------- الاتصال ---------- */
-    function start() { // حساب آخر أو وضع آخر: يبدأ من جديد
+    function start() {
       const k = isDemo() || !cloud ? 'preview' : cloud.user()?.uid || null; if (k === key) return;
       stop(); key = k; if (!k) return;
       if (k === 'preview') B = preview(L); else if (cloud.social) B = cloud.social; else return;
@@ -37,7 +34,7 @@
       stops = []; key = B = stopRoom = opened = members = null; me = undefined; groups = []; seekers = []; links = []; mine = {}; sent = phase = err = ''; off = 0; tab = 'groups'; listing = false;
     }
     const fail = e => { err = e?.code || 'x'; changed(); };
-    function follow() { // قروباتي تُتابع دائمًا، ليظهر المؤقت في أي صفحة
+    function follow() {
       for (const id of me.groups) mine[id] ||= { g: null, stop: B.group(id, g => { if (!g) return drop(id); if (mine[id]) mine[id].g = g; changed('group'); }, () => { }) };
       for (const id in mine) if (!me.groups.includes(id)) { mine[id].stop(); delete mine[id]; }
     }
@@ -48,36 +45,34 @@
       if (listing) return; listing = true;
       stops.push(B.groups(me.gender, x => { groups = x; changed('list'); }, fail), B.seekers(me.gender, x => { seekers = x; changed('list'); }, fail));
     }
-    function publish() { // التقدم الجديد يصل إلى قروباتي وأصدقائي
+    function publish() {
       if (!me || !B || !plan()) return; const L1 = links.filter(l => l.state === 'yes').map(l => l.id), s = JSON.stringify([plan(), me.groups, L1]);
       if (s === sent) return; sent = s; B.publish(at(), { groups: me.groups, links: L1, seeking: seekers.some(x => x.id === uid()) });
     }
     function changed() { if (/^(explore|group)$/.test(route().page)) redraw(); badge(); tick(); }
-    async function run(b, f, no) { // أمر واحد في كل مرة، ورسالة واحدة عند التعذر
+    async function run(b, f, no) {
       if (busy) return; busy = true; if (b) b.disabled = true;
       try { return await f() ?? true; } catch (e) { toast(no?.[e?.code] || L('تعذّر التنفيذ. تحقق من الاتصال ثم أعد المحاولة.', 'That did not work. Check your connection and try again.')); return false; }
       finally { busy = false; if (b) b.disabled = false; }
     }
 
-    /* ---------- الأصدقاء ---------- */
     const other = l => { const u = l.ids.find(x => x !== uid()), p = l.who[u]; return p && { id: u, ...p }; };
     const linkOf = u => links.find(l => l.ids.includes(u));
     const asks = () => links.filter(l => l.state === 'wait' && l.ids[1] === uid());
     const friends = () => links.filter(l => l.state === 'yes').map(other).filter(Boolean).map(p => ({ ...p, id: 'u:' + p.id, live: true }));
     function badge() { const a = $('#nav [href="#explore"]'); if (!a) return; const n = me ? asks().length : 0; a.classList.toggle('has', !!n); }
 
-    /* ---------- المؤقت ---------- */
-    const clockOf = g => { // {lead: ما بقي على البدء, left: ما بقي على النهاية}
+    const clockOf = g => {
       const t = g?.timer; if (!t) return null; const go = ms(t.at) + LEAD, end = go + t.min * 6e4, n = now();
       return n >= end ? null : { lead: Math.min(LEAD, Math.max(0, go - n)), left: Math.min(t.min * 6e4, end - n), f: Math.max(0, n - go) / (t.min * 6e4) };
     };
-    const sat = {}; // الجلسات التي انضممت إليها في هذه الزيارة
+    const sat = {};
     const seated = g => g?.timer && (sat[g.id] === g.timer.k);
     const shownTime = c => c.lead ? ar(Math.ceil(c.lead / 1000)) : mmss(Math.ceil(c.left / 1000));
     function tick() {
       if (!me || !B) return; const r = route(), G = Object.values(mine).map(x => x.g).filter(Boolean), live = G.filter(clockOf);
       for (const g of G) if (seated(g) && !clockOf(g)) { delete sat[g.id]; toast(L(`انتهت الجلسة، تقبّل الله ${w('منكن', 'منكم')}.`, 'Session complete. May Allah accept it from you all.')); }
-      // شريط صغير أعلى بقية الصفحات
+
       const b = live.filter(g => g.id !== r.id).sort((x, y) => !!seated(y) - !!seated(x))[0]; let e = $('#sit');
       if (!b) e?.remove(); else {
         if (!e) { e = document.createElement('a'); e.id = 'sit'; e.innerHTML = '<span></span><b></b>'; $('#main').before(e); }
@@ -90,7 +85,6 @@
     }
     const C = 2 * Math.PI * 47;
 
-    /* ---------- الرسم ---------- */
     const art = (m, cls = '') => `<span class="art m${m} ${cls}" aria-hidden="true"><svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMax slice">${MOTIFS[m] || MOTIFS[0]}</svg></span>`;
     const seats = n => `<span class="seats" role="img" aria-label="${L(`${ar(n)} من ${ar(SEATS)}`, `${n} of ${SEATS}`)}">${Array.from({ length: SEATS }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</span>`;
     const card = g => `<button class="gc" data-a="g" data-g="open" data-i="${esc(g.id)}">${art(g.motif)}<b>${esc(g.name)}</b>${seats(g.size)}${clockOf(g) ? `<em>${L('جلسة الآن', 'Live now')}</em>` : ''}</button>`;
@@ -99,20 +93,21 @@
     function draw() {
       start(); const r = route(), el = $('#main');
       if (r.page !== 'group' || r.id !== opened) { stopRoom?.(); stopRoom = null; opened = null; members = null; }
-      if (!B || err) return el.innerHTML = `<div class="wrap"><div class="blank"><p>${L('تعذّر فتح القروبات. تحقق من الاتصال ثم أعد المحاولة.', 'Groups could not open. Check your connection and try again.')}</p><button class="btn" data-a="g" data-g="retry">${L('أعد المحاولة', 'Try again')}</button></div></div>`;
+      if (!B || err) return el.innerHTML = `<div class="wrap"><div class="blank"><p>${L('تعذّر فتح القروبات. تحقق من الاتصال ثم أعد المحاولة.', 'Groups could not open. Check your connection and try again.')}</p><p class="small mute">${L('يظهر إنشاء قروب بعد نجاح التحميل.', 'Creating a group appears once groups load.')}</p><button class="btn" data-a="g" data-g="retry">${L('أعد المحاولة', 'Try again')}</button></div></div>`;
       if (me === undefined) return el.innerHTML = `<div class="wrap">${wait()}</div>`;
       if (!me) return drawSignUp(el);
       if (r.page === 'group') return drawRoom(el, r.id);
       list(); const n = asks().length;
-      const note = key === 'preview' ? `<p class="tip pv">${L('معاينة بأسماء للمثال. تعمل القروبات بين الناس في الموقع المستقل.', 'A preview with example names. Groups between real people work on the standalone site.')}</p>` : '';
       const old = $('.xp-in'), x = scrollY;
-      el.innerHTML = `<div class="wrap xp-in">${seg(L('اكسبلور', 'Explore'), 'gtab', tab, [['groups', L('القروبات', 'Groups')], ['people', L(w('صديقة للخطة', 'صديق للخطة'), 'Plan friend') + (n ? ` <i class="n">${ar(n)}</i>` : '')]], 'xt')}${note}${tab === 'groups' ? drawGroups() : drawPeople()}
+      el.innerHTML = `<div class="wrap xp-in">${seg(L('اكسبلور', 'Explore'), 'gtab', tab, [['groups', L('القروبات', 'Groups')], ['people', L(w('صديقة للخطة', 'صديق للخطة'), 'Plan friend') + (n ? ` <i class="n">${ar(n)}</i>` : '')]], 'xt')}${tab === 'groups' ? drawGroups() : drawPeople()}
       <button class="link who" data-a="g" data-g="name">${L(`${w('تظهرين', 'تظهر')} باسم: ${esc(me.name)}`, `You appear as: ${esc(me.name)}`)}</button></div>`;
       if (old) scrollTo(0, x);
     }
     function drawGroups() {
       const M = me.groups.map(id => mine[id]?.g).filter(Boolean), O = groups.filter(g => !me.groups.includes(g.id) && g.size < SEATS).sort((a, b) => !!clockOf(b) - !!clockOf(a) || b.size - a.size || ms(b.at) - ms(a.at));
-      const add = me.groups.length < 3 ? `<button class="gc new" data-a="g" data-g="new"><span class="art"><i>+</i></span><b>${L('قروب جديد', 'New group')}</b></button>` : '';
+      const add = me.groups.length < 3
+        ? `<button class="gc new" data-a="g" data-g="new"><span class="art"><i>+</i></span><b>${L('قروب جديد', 'New group')}</b></button>`
+        : `<div class="gc cap" role="note"><span class="art"><i>+</i></span><b>${L('قروب جديد', 'New group')}</b><span class="why">${L('أقصى عدد ثلاثة قروبات. غادر أحدها أولًا.', 'You can be in three groups at most. Leave one first.')}</span></div>`;
       return `${M.length ? `<h2 class="xh">${L('قروباتي', 'My groups')}</h2><div class="gs">${M.map(card).join('')}</div><h2 class="xh">${L(w('انضمي إلى', 'انضم إلى'), 'Join')}</h2>` : ''}<div class="gs">${O.map(card).join('')}${add}</div>`;
     }
     function drawPeople() {
@@ -128,7 +123,7 @@
       el.innerHTML = `<div class="wrap"><form class="su" id="su">${art(3, 'lg')}<h2>${L('أهلًا بك في القروبات', 'Welcome to groups')}</h2><p class="mute">${L('قروبات النساء للنساء، وقروبات الرجال للرجال.', 'Women’s groups are for women, and men’s groups are for men.')}</p>
       <div class="two">${o('f', L('امرأة', 'Woman'))}${o('m', L('رجل', 'Man'))}</div>
       <label class="fld">${L('الاسم الذي يظهر للقروب', 'The name your group sees')}<input id="sn" maxlength="20" autocomplete="off" value="${esc(n)}" placeholder="${L('اسمك أو لقب تختاره', 'Your name or a nickname')}"></label>
-      <button class="btn main wide">${L('دخول', 'Continue')}</button><p class="small mute">${L('الاسم يتغير متى شئت، أما الاختيار الأول فلا يتغير بعد الحفظ. ويرى القروب موضعك في الخطة فقط.', 'You can change the name any time, but not the first choice. Your group sees only your name and your place in the plan.')}</p></form></div>`;
+      <button class="btn main wide">${L('دخول', 'Continue')}</button></form></div>`;
     }
     function drawRoom(el, id) {
       if (!me.groups.includes(id)) { location.hash = 'explore'; return; }
@@ -142,11 +137,9 @@
       const r = 40, ring = M.map((p, i) => { const a = (90 + 360 * i / M.length) * Math.PI / 180; return `<button class="st ${in_(p) ? 'in' : ''}" style="left:${(50 + r * Math.cos(a)).toFixed(2)}%;top:${(50 + r * Math.sin(a)).toFixed(2)}%" data-a="g" data-g="person" data-i="${esc(p.id)}">${avatar(p)}<span class="nm">${p.id === uid() ? L('أنا', 'Me') : esc(p.name)}</span></button>`; }).join('');
       const may = c && (g.timer.by === uid() || g.owner === uid());
       el.innerHTML = `<div class="wrap room"><div class="hq">${ring}${orb}</div><div class="rm">${may ? `<button class="btn" data-a="g" data-g="end">${L('أنهِ الجلسة', 'End the session')}</button>` : ''}
-      <p class="small mute">${c ? L('العد واحد عند الجميع، ويبقى ظاهرًا وأنت في خطتك.', 'Everyone sees the same countdown, and it stays visible while you follow your plan.') : M.length < 2 ? L('يظهر قروبك في اكسبلور لمن يريد الانضمام.', 'Your group shows in Explore for others to join.') : L('عند البدء يظهر العد لكل من فتح التطبيق.', 'When you start, everyone with the app open sees the countdown.')}</p>
       <div class="row"><button class="link" data-a="g" data-g="leave">${L('مغادرة القروب', 'Leave group')}</button><button class="link" data-a="g" data-g="report">${L('إبلاغ', 'Report')}</button></div></div></div>`;
     }
 
-    /* ---------- النوافذ ---------- */
     const sheet = (h, on) => { const d = dialog(`<div class="grab"><i></i></div>${h}`, on); d.className = 'sheet'; return d; };
     function gate(g) {
       const c = clockOf(g), full = me.groups.length >= 3;
@@ -212,7 +205,6 @@
     return { draw, tick, start, stop, publish, friends, badge, act: b => DO[b.dataset.g || 'tab'](b), unfriend: id => person(links.map(other).find(x => x?.id === id.slice(2))), title: id => mine[id]?.g?.name || '' };
   };
 
-  /* ---------- المعاينة: أمثلة في الذاكرة فقط، بالواجهة البرمجية نفسها ---------- */
   function preview(L) {
     const subs = new Set(), D = { me: null, g: {}, m: {}, s: {}, l: {} }, today = () => root.Engine.key(new Date()), copy = x => JSON.parse(JSON.stringify(x)), T = Date.now();
     const on = f => { const g = () => f(); subs.add(g); setTimeout(() => subs.has(g) && g()); return () => subs.delete(g); }, emit = () => [...subs].forEach(f => f());

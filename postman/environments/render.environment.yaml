@@ -4,7 +4,7 @@ values:
     value: ''
     enabled: true
     type: default
-    description: Render URL, for example https://tikrar.onrender.com
+    description: Render URL, for example https://tikrar-egdr.onrender.com
   - key: token
     value: ''
     enabled: true

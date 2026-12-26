@@ -8,7 +8,7 @@
     3: { name: 'ثلاثة أوجه يوميًا', kind: 'itqan', listen: 1, repeat: 30, size: 3, days: 201 },
     4: { name: 'أربعة أوجه يوميًا', kind: 'itqan', listen: 1, repeat: 30, size: 4, days: 151 },
   };
-  const YESTERDAY = 5, RECORD = 3, MIN_SESSION = 15, ROUND = 6, RABT_MIN = 25, MAX_LEAVE = 4, MAX_ABSENT = 3;
+  const YESTERDAY = 5, RECORD = 3, MIN_SESSION = 15, ROUND = 6, RABT_MIN = 25, MAX_LEAVE = 4, MAX_ABSENT = 4;
 
   /* المسار نص: رقمه وحده للقرآن كاملًا ('1')، أو يتبعه ما اختير بترتيبه: '1:s2,j30' (s سورة، j جزء).
      العلامة | تفصل ما أُضيف لاحقًا، حتى لا تتغير الأيام التي سبقته. الخطة بالوجه الكامل، ولا يتكرر وجه مشترك. */
@@ -67,17 +67,18 @@
 
   const range = (lo, hi) => (hi >= lo ? { lo, hi } : null);
 
-  // خطة يوم واحد. leave = إجازة عن الحفظ الجديد، idle = أمس لم يكن فيه حفظ جديد
-  function dayPlan(track, n, rev, leave, idle) {
+  // خطة يوم واحد. leave = إجازة عن الحفظ الجديد، idle = أمس لم يكن فيه حفظ جديد، hold = قفل بعد الغياب فيبقى الربط والمراجعة فقط
+  function dayPlan(track, n, rev, leave, idle, hold) {
     const D = units(track).length, size = Math.min(rev.size, D);
     const cut = (k) => size < ROUND ? (k > 0 ? size : 0) : Math.floor((k * size) / ROUND), from = k => size < ROUND ? 1 : cut(k - 1) + 1; // المقدار القصير يُراجع كله كل يوم
+    const stopNew = leave || hold;
     return {
       day: n + 1,
       total: D,
       done: n >= D,
-      yesterday: !leave && n >= 1 && n <= D ? n : 0,
-      fresh: !leave && n < D ? n + 1 : 0,
-      rabt: range(size + 1, Math.min(leave && idle ? n : n - 1, D)),
+      yesterday: !stopNew && n >= 1 && n <= D ? n : 0,
+      fresh: !stopNew && n < D ? n + 1 : 0,
+      rabt: range(size + 1, Math.min(stopNew && idle ? n : n - 1, D)),
       review: rev.r ? range(from(rev.k), cut(rev.k)) : null,
       round: rev.r, roundDay: rev.k,
     };

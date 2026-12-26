@@ -1,4 +1,4 @@
-/* القروبات وطلبات الصداقة على خادم MongoDB. الواجهة في groups.js، والحماية في server.js. */
+
 if (window.tikrarCloud) {
   const req = (...a) => window.tikrarCloud.req(...a);
   const POLL = 2000;
