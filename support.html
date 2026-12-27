@@ -2,22 +2,34 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>الدعم — ثَبِت</title>
+<title>الدعم — ثَبِّت</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="app.css">
 <style>
 body{padding:max(24px,env(safe-area-inset-top)) 18px max(32px,env(safe-area-inset-bottom));max-width:680px;margin:auto}
 h1{font-size:28px;margin-bottom:8px}h2{margin-top:22px}p{margin:10px 0}
+form{display:grid;gap:12px;margin-top:12px}
+.fld textarea{min-height:140px;font:inherit;border-radius:12px;border:1.5px solid var(--line);background:var(--card);padding:10px 12px;width:100%;resize:vertical}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#note{margin-top:8px}
 </style>
 </head>
 <body>
 <p><a href="?lang=ar">العربية</a> · <a href="?lang=en">English</a></p>
 <article id="ar">
 <h1>الدعم</h1>
-<p>تطبيق ثَبِت لمتابعة خطة حفظ القرآن.</p>
+<p>تطبيق ثَبِّت لمتابعة خطة حفظ القرآن.</p>
 <p>المطوّر: Rawan ALshatri</p>
 <h2>التواصل</h2>
-<p>صفحة الدعم هذه هي قناة التواصل الحالية لأسئلة الخصوصية والدعم وطلبات حذف البيانات. لا يتوفر بريد دعم منشور بعد.</p>
+<p>أرسل رسالتك من النموذج. تصل إلى مطوّر التطبيق، ويُستخدم بريدك للرد فقط.</p>
+<form id="support-ar" novalidate>
+<label class="fld">الاسم<input name="name" maxlength="40" autocomplete="name" required></label>
+<label class="fld">بريدك للرد<input name="email" type="email" maxlength="80" autocomplete="email" required></label>
+<label class="fld">الرسالة<textarea name="message" maxlength="2000" required></textarea></label>
+<label class="hp" aria-hidden="true">الموقع<input name="website" tabindex="-1" autocomplete="off"></label>
+<button class="btn main" type="submit">إرسال</button>
+</form>
+<p id="note-ar" class="small mute" hidden></p>
 <h2>حذف البيانات</h2>
 <p>إذا كان لديك حساب: افتح الضبط ثم احذف الحساب. يُحذف الحساب والتقدم والملف والقروبات والطلبات المرتبطة به.</p>
 <p>إذا تابعت بدون حساب: احذف التطبيق، أو امسح بيانات الموقع من المتصفح، لمسح بيانات الجهاز. تسجيل الخروج وحده لا يمسح التقدم المحفوظ في هذا المتصفح.</p>
@@ -28,15 +40,45 @@ h1{font-size:28px;margin-bottom:8px}h2{margin-top:22px}p{margin:10px 0}
 <p>Thabit is an app for following a Quran memorisation plan.</p>
 <p>Developer: Rawan ALshatri</p>
 <h2>Contact</h2>
-<p>This Support page is the current contact channel for privacy questions, support, and data deletion requests. A published support email is not available yet.</p>
+<p>Send your message with the form. It reaches the app developer, and your email is used only to reply.</p>
+<form id="support-en" novalidate>
+<label class="fld">Name<input name="name" maxlength="40" autocomplete="name" required></label>
+<label class="fld">Your email for a reply<input name="email" type="email" maxlength="80" autocomplete="email" required></label>
+<label class="fld">Message<textarea name="message" maxlength="2000" required></textarea></label>
+<label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+<button class="btn main" type="submit">Send</button>
+</form>
+<p id="note-en" class="small mute" hidden></p>
 <h2>Deleting data</h2>
 <p>If you have an account: open Settings and delete the account. The account, progress, profile, groups, and related requests are then deleted.</p>
 <p>If you continue without an account: delete the app, or clear site data in the browser, to remove device data. Signing out alone does not clear progress saved in this browser.</p>
 <p><a href="privacy.html?lang=en">Privacy Policy</a></p>
 </article>
+<script src="config.js"></script>
 <script>
 const en = new URLSearchParams(location.search).get('lang') === 'en';
 if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.getElementById('ar').hidden = true; document.getElementById('en').hidden = false; document.title = 'Support — Thabit'; }
+const form = document.getElementById(en ? 'support-en' : 'support-ar');
+const note = document.getElementById(en ? 'note-en' : 'note-ar');
+const api = String(window.TIKRAR?.apiBase || '').replace(/\/$/, '');
+form.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const btn = form.querySelector('button');
+  const data = Object.fromEntries(new FormData(form));
+  btn.disabled = true;
+  note.hidden = false;
+  note.textContent = en ? 'Sending…' : 'جارٍ الإرسال…';
+  try {
+    const res = await fetch(api + '/v1/support', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    if (!res.ok) throw new Error('fail');
+    form.reset();
+    note.textContent = en ? 'Your message was sent. Thank you.' : 'وصلت رسالتك. شكرًا لك.';
+  } catch {
+    note.textContent = en ? 'The message could not be sent. Try again.' : 'تعذّر إرسال الرسالة. أعد المحاولة.';
+  } finally {
+    btn.disabled = false;
+  }
+});
 </script>
 </body>
 </html>

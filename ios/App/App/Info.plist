@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ar</string>
 	<key>CFBundleDisplayName</key>
-        <string>ثَبِت</string>
+        <string>ثَبِّت</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>ar</string>
@@ -30,7 +30,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>يستخدم ثَبِت الميكروفون لتسجيل تلاوتك ثم مراجعتها. لا يُحفظ المقطع بعد إتمام الخطوة.</string>
+	<string>يستخدم ثَبِّت الميكروفون لتسجيل تلاوتك ثم مراجعتها. لا يُحفظ المقطع بعد إتمام الخطوة.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>remote-notification</string>

@@ -21,6 +21,7 @@ if (window.tikrarCloud) {
     members: (id, cb, err) => watch(() => req('/v1/groups/' + encodeURIComponent(id) + '/members'), cb, err),
     seekers: (gender, cb, err) => watch(() => req('/v1/seekers'), cb, err),
     links: (cb, err) => watch(() => req('/v1/links'), cb, err),
+    blocks: (cb, err) => watch(() => req('/v1/blocks'), cb, err),
     async offset() {
       const a = Date.now();
       const data = await req('/v1/time');
@@ -42,5 +43,7 @@ if (window.tikrarCloud) {
     drop: id => req('/v1/links/' + encodeURIComponent(id), { method: 'DELETE' }),
     publish: (at, extra) => req('/v1/publish', { method: 'POST', body: JSON.stringify({ at, ...extra }) }),
     report: (kind, target, name) => req('/v1/reports', { method: 'POST', body: JSON.stringify({ kind, target, name }) }),
+    block: (kind, target, name) => req('/v1/blocks', { method: 'POST', body: JSON.stringify({ kind, target, name }) }),
+    unblock: (kind, target) => req('/v1/blocks/' + encodeURIComponent(kind) + '/' + encodeURIComponent(target), { method: 'DELETE' }),
   };
 }

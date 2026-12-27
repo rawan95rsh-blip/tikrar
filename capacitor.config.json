@@ -1,11 +1,11 @@
 {
   "appId": "com.rawanalshatri.tikrar",
-  "appName": "ثَبِت",
+  "appName": "ثَبِّت",
   "webDir": "www",
   "server": {
     "iosScheme": "capacitor",
     "allowNavigation": [
-      "cdn.mp3quran.net",
+      "everyayah.com",
       "cdn.jsdelivr.net",
       "fonts.googleapis.com",
       "fonts.gstatic.com",

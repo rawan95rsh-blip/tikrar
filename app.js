@@ -26,9 +26,9 @@ const IC = {
 let RECITERS, TAFSIR, NAMES, VIEWS, ENV, TRACK_NAMES;
 function words() {
   RECITERS = {
-    ayyub: [L('محمد أيوب', 'Muhammad Ayyub'), 'https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/'],
-    hudhaifi: [L('علي الحذيفي', 'Ali Al-Hudhaifi'), 'https://cdn.mp3quran.net/audio/ali-hudhaifi/r1/'],
-    akhdar: [L('إبراهيم الأخضر', 'Ibrahim Al-Akhdar'), 'https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/'],
+    ayyub: [L('محمد أيوب', 'Muhammad Ayyub'), 'Muhammad_Ayyoub_128kbps'],
+    hudhaifi: [L('علي الحذيفي', 'Ali Al-Hudhaifi'), 'Hudhaify_128kbps'],
+    akhdar: [L('إبراهيم الأخضر', 'Ibrahim Al-Akhdar'), 'Ibrahim_Akhdar_32kbps'],
   };
   TAFSIR = {
     m: [L('التفسير الميسر', 'Al-Muyassar'), 3, 'https://tikrar.net/document/tfseer_moyssr.pdf', L('الميسر', 'Al-Muyassar')],
@@ -47,7 +47,7 @@ function words() {
   TRACK_NAMES = L({ h: 'نصف وجه يوميًا', 1: 'وجه واحد يوميًا', 2: 'وجهان يوميًا', 3: 'ثلاثة أوجه يوميًا', 4: 'أربعة أوجه يوميًا' },
     { h: 'Half a page a day', 1: 'One page a day', 2: 'Two pages a day', 3: 'Three pages a day', 4: 'Four pages a day' });
   const h = document.documentElement; h.lang = lang; h.dir = L('rtl', 'ltr');
-  document.title = L('ثَبِت، رفيق الحفظ والإتقان', 'Thabit, your memorisation companion');
+  document.title = L('ثَبِّت، رفيق الحفظ والإتقان', 'Thabit, your memorisation companion');
   $('#nav').setAttribute('aria-label', L('أقسام التطبيق', 'App sections'));
 }
 words();
@@ -143,9 +143,7 @@ const nPages = r => ar(E.pages(S.track, r.lo, r.hi));
 const suraOf = (() => { const m = {}, name = p => m[p] ? L('سورة ', 'Surah ') + m[p].map(M.sura).join(L('، ', ', ')) : ''; return p => { if (!m[p]) M.page(p).then(g => { m[p] = [...new Set(g.v.map(v => v[0]))]; document.querySelectorAll(`[data-sura="${p}"]`).forEach(e => e.textContent = name(p)); }).catch(() => { }); return name(p); }; })();
 const months = () => { const a = []; let m = S.start.slice(0, 7); const e = today().slice(0, 7); while (m <= e) { a.push(m); const d = E.parse(m + '-01'); d.setMonth(d.getMonth() + 1); m = E.key(d).slice(0, 7); } return a; };
 const absent = m => E.absences(S.log, S.start, today(), m);
-const limitsText = x => { const l = E.limits(x); return l.min === 30 ? L('من نصف دقيقة إلى دقيقة', 'half a minute to one minute') : L('من دقيقة إلى دقيقة ونصف', 'one to one and a half minutes'); };
 const mmss = s => { s = Math.max(0, Math.floor(s)); return ar(Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')); };
-const maxOf = x => E.limits(x).max + (S.grace ? 5 : 0);
 
 const isDark = () => { const d = document.documentElement.dataset; return (d.mode || d.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light')) === 'dark'; };
 const applyMode = () => document.documentElement.style.setProperty('color-scheme', isDark() ? 'dark' : 'light', 'important');
@@ -192,7 +190,7 @@ function draw() {
   }
   const late = sync(); if (late === 'late') toast(L(`انتصف الليل وبدأ يوم جديد. لم يُؤكَّد برنامج أمس.`, `Midnight passed and a new day began. Yesterday was not confirmed.`));
   if (demo) $('#demo').innerHTML = `<div class="row"><b>${L(`وضع التجربة`, `Demo mode`)}</b><button data-a="d-step">${L(`أنجز الخطوة`, `Finish step`)}</button><button data-a="d-next">${L(`اليوم التالي`, `Next day`)}</button><button data-a="d-33">${L(`اليوم ٣٣`, `Day 33`)}</button><button data-a="d-exit">${L(`خروج`, `Exit`)}</button></div>`;
-  const v = view(); $('#nav').hidden = false;
+  const v = view(); if (v !== 'today') stopHear(); $('#nav').hidden = false;
   $('#nav').innerHTML = Object.entries(VIEWS).map(([k, n]) => `<a href="#${k}" ${k === v ? 'aria-current="page"' : ''} aria-label="${n}">${k === v ? '<i></i>' : ''}${IC[k]}</a>`).join('');
   drawTop(v); ({ today: () => { drawToday(); drawCrew(); }, log: drawLog, explore: G.draw, prefs: drawPrefs })[v]();
   G.start(); G.badge(); tick(); noteState();
@@ -215,7 +213,7 @@ function drawTop(v) {
   const dn = committed() && !S.lastLeave ? S.n : pl.day;
   const head = committed() ? L(`تم، تقبّل الله`, `Done, may Allah accept it`) : S.prog.leave ? L(`إجازة`, `Day off`) : locked() ? L(`الربط والمراجعة فقط`, `Linking and review only`) : pl.fresh ? unitName(pl.fresh) : L(`مراجعة فقط`, `Review only`);
   $('#top').innerHTML = `<div class="hero"><div class="wrap"><div>
-    <p class="whoami"><i aria-hidden="true">${IC.logo}</i><b>${L('ثَبِت', 'Thabit')}</b></p>
+    <p class="whoami"><i aria-hidden="true">${IC.logo}</i><b>${L('ثَبِّت', 'Thabit')}</b></p>
     <p class="date">${esc(date)}</p>
     <h1>${L(`اليوم ${ar(dn)} `, `Day ${dn} `)}${dn <= pl.total ? `<small>${L(`من ${ar(pl.total)}`, `of ${pl.total}`)}</small>` : ''}</h1>
     <p class="ward">${head}</p><p class="left">${L(`بقي`, `Time left:`)} <span data-t="mid"></span></p></div>
@@ -231,7 +229,7 @@ function legalLinks() {
 }
 function drawSignIn() {
   $('#nav').hidden = true; $('#top').innerHTML = ''; document.body.classList.remove('demo');
-  $('#main').innerHTML = `<div class="entry"><div class="lang">${langSeg()}</div><div class="logo" aria-hidden="true">${IC.mark}</div><h1>${L('ثَبِت', 'Thabit')}</h1>
+  $('#main').innerHTML = `<div class="entry"><div class="lang">${langSeg()}</div><div class="logo" aria-hidden="true">${IC.mark}</div><h1>${L('ثَبِّت', 'Thabit')}</h1>
   ${cloud.missing ? '' : `<button class="btn main wide" data-a="create">${L('إنشاء حساب للمزامنة', 'Create a sync account')}</button>
   <button class="btn wide" data-a="restore">${L('الدخول برمز الاستعادة', 'Sign in with a recovery code')}</button>`}
   <button class="btn wide" data-a="local">${L('المتابعة على هذا الجهاز', 'Continue on this device')}</button>
@@ -266,7 +264,7 @@ function drawEntry() {
   if (cloud) return drawSignIn();
   const on = dbState === 'on', wait = dbState === 'wait';
   $('#nav').hidden = true; $('#top').innerHTML = ''; document.body.classList.remove('demo');
-  $('#main').innerHTML = `<div class="entry"><div class="lang">${langSeg()}</div><div class="logo" aria-hidden="true">${IC.mark}</div><h1>${L('ثَبِت', 'Thabit')}</h1>
+  $('#main').innerHTML = `<div class="entry"><div class="lang">${langSeg()}</div><div class="logo" aria-hidden="true">${IC.mark}</div><h1>${L('ثَبِّت', 'Thabit')}</h1>
   <button class="btn main wide" data-a="enter" ${wait ? 'disabled' : ''}>${wait ? L('جارٍ الاتصال بحسابك…', 'Connecting to your account…') : on ? L('الدخول بحسابي', 'Continue with my account') : L('المتابعة على هذا الجهاز', 'Continue on this device')}</button></div>`;
 }
 function enter() {
@@ -315,7 +313,7 @@ function picker(now, had, ok, done) {
 }
 function drawJoin() {
   const T = E.TRACKS, o = k => `<label class="opt"><input type="radio" name="track" value="${k}" ${k === '1' ? 'checked' : ''}><span><b>${TRACK_NAMES[k]}</b></span><em data-days="${k}">${daysText(k)}</em></label>`;
-  $('#top').innerHTML = `<div class="hero"><div class="wrap" style="display:block;padding-block:18px"><h1 class="named"><i aria-hidden="true">${IC.logo}</i>${L(`ثَبِت`, `Thabit`)}</h1><p class="ward">${L(`اختر مسارك`, `Choose your track`)}</p>${langSeg()}</div></div>`;
+  $('#top').innerHTML = `<div class="hero"><div class="wrap" style="display:block;padding-block:18px"><h1 class="named"><i aria-hidden="true">${IC.logo}</i>${L(`ثَبِّت`, `Thabit`)}</h1><p class="ward">${L(`اختر مسارك`, `Choose your track`)}</p>${langSeg()}</div></div>`;
   $('#main').innerHTML = `<div class="wrap"><form class="join" id="join"><div id="scope">${scopeBox()}</div><div class="tracks">
   <fieldset class="opts"><legend>${L(`الحفظ الجديد`, `New memorisation`)}</legend>${['h', '1', '2'].map(o).join('')}</fieldset>
   <fieldset class="opts"><legend>${L(`الإتقان`, `Mastery`)}</legend>${['3', '4'].map(o).join('')}</fieldset>
@@ -354,9 +352,22 @@ function drawToday() {
     main.innerHTML = `<div class="wrap today pre"><div class="pane"><div class="body env"><b>${L(`قبل أن تبدأ`, `Before you start`)}</b><ul class="env-full">${ENV.full.map(t => `<li>${t}</li>`).join('')}</ul><ul class="env-short">${ENV.short.map(t => `<li>${t}</li>`).join('')}</ul><button class="btn gold wide" data-a="env">${L(`أنا مستعد`, `I’m ready`)}</button></div></div><div class="side stack">${list(pl, st, -1)}${leaveBox}</div></div>`;
     return;
   }
-  const cur = st.findIndex(s => !P.done[s.id]);
-  main.innerHTML = `<div class="wrap ${cur < 0 ? '' : 'today'}"><div class="side stack">${locked() ? holdBox : ''}${list(pl, st, cur)}<button class="btn gold wide" data-a="commit" ${cur < 0 ? '' : 'disabled'}>${L(`تأكيد إتمام اليوم`, `Confirm today`)}</button>${locked() || (started && !P.leave) ? '' : leaveBox}</div>${cur < 0 ? '' : '<div class="pane"></div>'}</div>`;
+  const left = st.some(s => !P.done[s.id]), cur = pickStep(st);
+  main.innerHTML = `<div class="wrap ${left ? 'today' : ''}"><div class="side stack">${locked() ? holdBox : ''}${list(pl, st, cur)}<button class="btn gold wide" data-a="commit" ${left ? 'disabled' : ''}>${L(`تأكيد إتمام اليوم`, `Confirm today`)}</button>${locked() || (started && !P.leave) ? '' : leaveBox}</div>${left ? '<div class="pane"></div>' : ''}</div>`;
   if (cur >= 0) { const act = document.createElement('div'); act.className = 'body'; act.id = 'act'; place(act); mount(st[cur], act); }
+}
+const samePart = (a, b) => a.part && b.part && E.partId(a.part) === E.partId(b.part);
+function stepOpen(st, i) {
+  const s = st[i]; if (!S.prog.env || !s || S.prog.done[s.id]) return false;
+  const earlier = st.slice(0, i);
+  if (s.t === 'listen' || s.t === 'tafsir' || s.t === 'record') return earlier.every(x => S.prog.done[x.id] || (samePart(x, s) && x.t !== 'repeat'));
+  if (s.t === 'repeat') return !!S.prog.done['r' + E.partId(s.part)] && earlier.every(x => S.prog.done[x.id] || samePart(x, s));
+  return earlier.every(x => S.prog.done[x.id]);
+}
+function pickStep(st) {
+  const kept = st.findIndex(s => s.id === stepPick);
+  if (kept >= 0 && stepOpen(st, kept)) return kept;
+  return st.findIndex((_, i) => stepOpen(st, i));
 }
 const times = n => L(n === 1 ? 'مرة' : n < 11 ? ar(n) + ' مرات' : ar(n) + ' مرة', n === 1 ? 'Once' : n + ' times');
 
@@ -375,9 +386,9 @@ function list(pl, st, cur) {
     if (!G.length || G.at(-1).g !== g) G.push({ g, p: s.range || s.t === 'yesterday' ? 0 : s.part.p, a: [] }); G.at(-1).a.push([s, i]);
   });
   return G.map(g => `<section><h3 class="grp">${g.g} ${g.p ? `<span class="small mute" data-sura="${g.p}">${esc(suraOf(g.p))}</span>` : ''}</h3><ol class="steps">${g.a.map(([s, i]) => {
-    const done = S.prog.done[s.id], c = done ? 'ok' : i === cur ? 'now' : 'lock';
-    const tag = done ? 'button' : 'div';
-    return `<li class="${c}" ${i === cur ? 'aria-current="step"' : ''}><${tag} class="sh" ${done ? `data-a="peek" data-i="${s.id}"` : ''}><i class="dot">${IC[c]}</i><b>${stepName(s, pl)}</b><span>${sub(s)}</span>${done ? `<i class="go">${IC.go}</i>` : ''}</${tag}>${i === cur ? '<div class="slot"></div>' : ''}</li>`;
+    const done = S.prog.done[s.id], open = !done && stepOpen(st, i), c = done ? 'ok' : i === cur ? 'now' : open ? 'open' : 'lock';
+    const tag = done || open ? 'button' : 'div';
+    return `<li class="${c}" ${i === cur ? 'aria-current="step"' : ''}><${tag} class="sh" ${done ? `data-a="peek" data-i="${s.id}"` : open ? `data-a="step" data-i="${s.id}"` : ''}><i class="dot">${IC[done ? 'ok' : i === cur ? 'now' : open ? 'now' : 'lock']}</i><b>${stepName(s, pl)}</b><span>${sub(s)}</span>${done || open ? `<i class="go">${IC.go}</i>` : ''}</${tag}>${i === cur ? '<div class="slot"></div>' : ''}</li>`;
   }).join('')}</ol></section>`).join('');
 }
 function finish(s) {
@@ -386,7 +397,7 @@ function finish(s) {
   $(wide.matches ? '#main' : '.now')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
 
-let cur = null;
+let cur = null, stepPick = null;
 let focus = false;
 function setFocus(on) { focus = on; document.body.classList.toggle('focus', on); const b = $('#fs'); if (b) b.textContent = on ? L(`تصغير`, `Exit full screen`) : L(`ملء الشاشة`, `Full screen`); awake(on); }
 let lock = null;
@@ -396,25 +407,20 @@ function beep(f, len = .07) {
   if (S.mute) return;
   try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len); } catch { }
 }
-function mount(s, el) { cur = { s, el }; stopRec(); if (focus && !S.prog.cnt[s.id]?.t0) setFocus(false); ({ yesterday: vCount, listen: vListen, tafsir: vTafsir, record: vRecord, repeat: vRepeat, rabt: vTiles, review: vTiles })[s.t](s, el); tick(); }
+function mount(s, el) { cur = { s, el }; stopRec(); stopHear(); ({ yesterday: vCount, listen: vListen, tafsir: vTafsir, record: vRecord, repeat: vRepeat, rabt: vTiles, review: vTiles })[s.t](s, el); if (focus && !$('#tap')) setFocus(false); tick(); }
 const again = () => { if (cur) mount(cur.s, cur.el); };
-
-const net = c => c.t0 ? ((c.pa || clock()) - c.t0 - c.off) / 1000 : 0;
-const restart = c => { c.t0 = clock(); c.off = 0; c.pa = 0; };
-const pause = c => { if (c.pa) { c.off += clock() - c.pa; c.pa = 0; } else c.pa = clock(); };
 
 function dial(c, need, label) {
   const f = c.n / need, C = 2 * Math.PI * 47;
-  return `<button class="tap" data-a="tap" id="tap" aria-label="${label}"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="5" transform="${ringDir(50)}"><circle cx="50" cy="50" r="47" stroke="var(--line)"/><circle cx="50" cy="50" r="47" class="arc" stroke="var(--gold)" stroke-linecap="round" stroke-dasharray="${C * f} ${C}" ${f ? '' : 'opacity="0"'}/></g></svg><span class="face"><span class="num">${ar(c.n)}</span><span class="of">${L(`من ${ar(need)}`, `of ${need}`)}</span><span class="tm" data-t="net"></span></span></button>`;
+  return `<button class="tap" data-a="tap" id="tap" aria-label="${label}"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="5" transform="${ringDir(50)}"><circle cx="50" cy="50" r="47" stroke="var(--line)"/><circle cx="50" cy="50" r="47" class="arc" stroke="var(--gold)" stroke-linecap="round" stroke-dasharray="${C * f} ${C}" ${f ? '' : 'opacity="0"'}/></g></svg><span class="face"><span class="num">${ar(c.n)}</span><span class="of">${L(`من ${ar(need)}`, `of ${need}`)}</span></span></button>`;
 }
-const counterTools = c => `<div class="row" style="justify-content:center"><button class="btn" data-a="pause">${c.pa ? L(`استأنف`, `Resume`) : L(`إيقاف مؤقت`, `Pause`)}</button><button class="btn" data-a="undo" ${c.u ? '' : 'disabled'}>${L(`تراجع`, `Undo`)}</button><button class="btn" data-a="focus" id="fs">${focus ? L(`تصغير`, `Exit full screen`) : L(`ملء الشاشة`, `Full screen`)}</button></div>`;
+const counterTools = c => `<div class="row" style="justify-content:center"><button class="btn" data-a="undo" ${c.u ? '' : 'disabled'}>${L(`تراجع`, `Undo`)}</button><button class="btn" data-a="focus" id="fs">${focus ? L(`تصغير`, `Exit full screen`) : L(`ملء الشاشة`, `Full screen`)}</button></div>`;
 
 function vCount(s, el) {
-  const c = S.prog.cnt[s.id];
-  if (!c) { el.innerHTML = `<p>${L(`غيبًا، كل قراءة ${limitsText(s.part)}.`, `From memory, ${limitsText(s.part)} per reading.`)}</p><button class="btn main" data-a="start">${L(`ابدأ`, `Start`)}</button>`; return; }
-  el.innerHTML = `<div class="count">${dial(c, s.need, L(`أتممت قراءة`, `Finished a reading`))}${counterTools(c)}</div>${closed(s)}`;
+  const c = S.prog.cnt[s.id] ||= { n: 0 };
+  el.innerHTML = `<p>${L(`غيبًا. المس الدائرة بعد كل قراءة.`, `From memory. Tap the circle after each reading.`)}</p><div class="count">${dial(c, s.need, L(`أتممت قراءة`, `Finished a reading`))}${counterTools(c)}</div>${closed(s)}`;
 }
-function closed(s) { return `${s.range ? '' : `<button class="link" data-a="redo">${L(`أعد القراءة من أولها`, `Restart this reading`)}</button>`}<button class="link" data-a="forgot">${L(`نسيت موضعًا`, `I forgot a spot`)}</button>`; }
+function closed(s) { return `<button class="link" data-a="forgot">${L(`نسيت موضعًا`, `I forgot a spot`)}</button>`; }
 
 function vRepeat(s, el) {
   const c = S.prog.cnt[s.id] || {}, tgt = E.sessionTarget(s.need, c.first);
@@ -423,20 +429,15 @@ function vRepeat(s, el) {
     el.innerHTML = `<p class="tip"><b>${L(`الجلسة الثانية والأخيرة.`, `Second and last session.`)}</b>${L(` أتممت ${ar(c.first)}، وبقي ${ar(tgt)}. سجّل المقدار أولًا للتأكد من حفظك.`, ` ${c.first} done, ${tgt} to go. Record the portion first to confirm you know it.`)}</p><div id="sub" class="stack"></div>`;
     return vRecord({ ...s, sub: true }, $('#sub', el));
   }
-  if (!c.t0) {
-    el.innerHTML = `${wasl}<p>${L(`${times(tgt)} غيبًا، كل قراءة ${limitsText(s.part)}. `, `${times(tgt)} from memory, ${limitsText(s.part)} per reading. `)}${c.first ? '' : L(`يجوز جلستان، لا تقل الواحدة عن ١٥.`, `You may split it into two sessions of at least 15.`)}</p><button class="btn main" data-a="start">${L(`ابدأ`, `Start`)}</button>`; return;
-  }
-  el.innerHTML = `${wasl}<div class="count">${dial(c, tgt, L(`أتممت تكرارًا`, `Finished a repetition`))}${c.first ? `<p>${L(`الجلسة الثانية، والمجموع ${ar(c.first + c.n)}. `, `Second session, ${c.first + c.n} in total. `)}</p>` : ''}${c.over ? `<p class="small badt">${L(`${ar(c.over)} تجاوزت الحد الأعلى`, `${c.over} went over the time limit`)}</p>` : ''}${counterTools(c)}<button class="btn bad" data-a="endses">${L(`أنهِ الجلسة`, `End session`)}</button></div>${closed(s)}`;
+  const box = S.prog.cnt[s.id] ||= { n: 0 };
+  box.n ||= 0; box.last ||= clock();
+  el.innerHTML = `${wasl}<p>${L(`${times(tgt)} غيبًا. المس الدائرة بعد كل تكرار. `, `${times(tgt)} from memory. Tap the circle after each repetition. `)}${box.first ? '' : L(`يجوز جلستان، لا تقل الواحدة عن ١٥.`, `You may split it into two sessions of at least 15.`)}</p><div class="count">${dial(box, tgt, L(`أتممت تكرارًا`, `Finished a repetition`))}${box.first ? `<p>${L(`الجلسة الثانية، والمجموع ${ar(box.first + box.n)}. `, `Second session, ${box.first + box.n} in total. `)}</p>` : ''}${counterTools(box)}<button class="btn bad" data-a="endses">${L(`أنهِ الجلسة`, `End session`)}</button></div>${closed(s)}`;
 }
 function tapCount() {
-  const { s } = cur, c = S.prog.cnt[s.id], t = net(c), l = E.limits(s.part), need = s.t === 'repeat' ? E.sessionTarget(s.need, c.first) : s.need;
-  if (c.pa) return toast(L(`المؤقت متوقف. استأنفه ثم أتم القراءة.`, `The timer is paused. Resume it, then finish the reading.`));
-  if (t < l.min) return shake($('#tap')), toast(`${L(`لم تُحتسب: القراءة لا تقل عن ${l.min === 30 ? 'نصف دقيقة' : 'دقيقة'}. مضى ${mmss(t)}.`, `Not counted: a reading takes at least ${l.min === 30 ? 'half a minute' : 'one minute'}. Elapsed: ${mmss(t)}.`)}`);
-  c.u = { n: c.n, t0: c.t0, off: c.off, over: c.over || 0 };
-  if (s.t !== 'listen' && t > maxOf(s.part)) c.over = (c.over || 0) + 1;
+  const { s } = cur, c = S.prog.cnt[s.id] ||= { n: 0 }, need = s.t === 'repeat' ? E.sessionTarget(s.need, c.first) : s.need;
+  c.u = { n: c.n };
   c.n++; c.last = clock(); navigator.vibrate?.(30); beep(c.n >= need ? 880 : c.n % 10 ? 520 : 700, c.n >= need ? .5 : c.n % 10 ? .07 : .22);
   if (c.n >= need) return finish(s);
-  restart(c);
   save(); again(); grow(c.n - 1, need);
 }
 function grow(from, need) {
@@ -452,19 +453,48 @@ function endSession(auto) {
   toast((auto ? L('انقطعت الجلسة أكثر من عشر دقائق فانتهت. ', 'The session was idle for over ten minutes, so it ended. ') : '') + (r.result === 'split' ? `${L(`حُسبت الجلسة الأولى: ${ar(r.first)} تكرارًا.`, `First session counted: ${r.first} repetitions.`)}` : c.first ? L(`أُلغيت الجلسة الثانية لأنها لم تكتمل، فأعدها.`, `The second session was incomplete, so it was cancelled. Please redo it.`) : `${L(`أُلغيت الجلسة لأنها أقل من ${ar(E.MIN_SESSION)}.`, `The session was cancelled because it had fewer than ${E.MIN_SESSION}.`)}`));
 }
 
-const bySura = (pg, x) => { const by = {}; M.verses(pg, x.h).forEach(v => (by[v[0]] ||= []).push(v[1])); return by; };
-const reciteLinks = by => Object.entries(by).map(([k, a]) => `<div class="row"><a class="btn" target="_blank" rel="noopener" href="${RECITERS[S.reciter][1]}${String(k).padStart(3, '0')}.mp3">${RECITERS[S.reciter][0]}${L('،', ',')} ${M.sura(k)}</a><span class="small mute">${a.length > 1 ? `${L(`الآيات ${ar(a[0])}–${ar(a.at(-1))}`, `Verses ${a[0]}–${a.at(-1)}`)}` : L('الآية ', 'Verse ') + ar(a[0])}</span></div>`).join('');
 const fillTafsir = (b, pg, x) => { b.lang = 'ar'; b.dir = 'rtl'; b.innerHTML = M.verses(pg, x.h).map(v => `<p><b>${M.SURAS[v[0] - 1]} ${arDigits(v[1])}</b>  ${esc(v[TAFSIR[S.tafsir][1]])}</p>`).join(''); };
+const hearBox = part => `<div class="hear stack" data-p="${part.p}" data-h="${part.h || 0}"><p class="small mute hear-now">${L(`آيات هذا الوجه`, `Verses of this page`)}</p><div class="bar"><i></i></div><button class="btn main" data-a="hear">${L(`استمع`, `Listen`)}</button></div>`;
+let hear = null;
+function stopHear() {
+  if (!hear) return;
+  hear.audio.pause(); hear.audio.removeAttribute('src'); hear = null;
+}
+const verseSrc = (s, a) => `https://everyayah.com/data/${RECITERS[S.reciter][1]}/${String(s).padStart(3, '0')}${String(a).padStart(3, '0')}.mp3`;
+function paintHear() {
+  if (!hear?.box?.isConnected) return stopHear();
+  const v = hear.list[hear.i], a = hear.audio, part = isFinite(a.duration) && a.duration ? a.currentTime / a.duration : 0;
+  $('.hear-now', hear.box).textContent = hear.done ? L(`انتهى سماع آيات الوجه`, `The page verses have finished`) : `${M.sura(v[0])} ${ar(v[1])} · ${ar(hear.i + 1)} / ${ar(hear.list.length)}`;
+  $('.bar i', hear.box).style.width = (hear.done ? 100 : (hear.i + part) / hear.list.length * 100) + '%';
+  $('[data-a=hear]', hear.box).textContent = hear.done ? L(`استمع مرة أخرى`, `Listen again`) : a.paused ? (hear.i || a.currentTime ? L(`أكمل الاستماع`, `Keep listening`) : L(`استمع`, `Listen`)) : L(`إيقاف مؤقت`, `Pause`);
+}
+function loadHear() {
+  const v = hear.list[hear.i];
+  hear.audio.src = verseSrc(v[0], v[1]);
+  hear.audio.play().then(paintHear).catch(() => toast(L(`تعذّر التشغيل، اضغط مرة أخرى.`, `Could not play. Tap again.`)));
+  paintHear();
+}
+async function startHear(box) {
+  const p = +box.dataset.p, h = +box.dataset.h;
+  let pg; try { pg = await M.page(p); } catch { return toast(L(`تعذّر تحميل آيات الوجه. تحقق من الاتصال.`, `The page verses could not load. Check your connection.`)); }
+  if (!box.isConnected) return;
+  const list = M.verses(pg, h); if (!list.length) return toast(L(`لا توجد آيات لهذا الوجه.`, `There are no verses for this page.`));
+  const audio = new Audio();
+  hear = { box, list, i: 0, audio, done: false };
+  audio.ontimeupdate = paintHear;
+  audio.onended = () => {
+    if (hear?.audio !== audio) return;
+    if (hear.i + 1 >= hear.list.length) { hear.done = true; paintHear(); return; }
+    hear.i++; loadHear();
+  };
+  audio.onerror = () => { if (hear?.audio === audio) { stopHear(); toast(L(`تعذّر تشغيل التلاوة. تحقق من الاتصال.`, `The recitation could not play. Check your connection.`)); } };
+  loadHear();
+}
 function vListen(s, el) {
   const c = S.prog.cnt[s.id] ||= { n: 0 };
-  el.innerHTML = `<div id="lnk" class="stack"></div><div class="laps">${s.need > 1 ? [1, 2, 3].map(i => `<span class="${i <= c.n ? 'ok' : i === c.n + 1 ? 'on' : ''}">${L(`السماع ${ar(i)}`, `Listen ${i}`)}</span>`).join('') : ''}</div>${c.t0 ? `<button class="btn main wide" data-a="tap" id="lsn" disabled></button>` : `<button class="btn main wide" data-a="start">${L(`بدأت الاستماع`, `I started listening`)}</button>`}<div id="mus"></div>
+  el.innerHTML = `${hearBox(s.part)}<div class="laps">${s.need > 1 ? [1, 2, 3].map(i => `<span class="${i <= c.n ? 'ok' : i === c.n + 1 ? 'on' : ''}">${L(`السماع ${ar(i)}`, `Listen ${i}`)}</span>`).join('') : ''}</div><button class="btn main wide" data-a="tap" id="lsn">${L(`أتممت السماع${s.need > 1 ? ' ' + ar(c.n + 1) : ''}`, `Finished listening${s.need > 1 ? ' ' + (c.n + 1) : ''}`)}</button><div id="mus"></div>
   <div class="tip"><b>${L(`الوصل`, `Joining line`)}</b><div class="wasl" id="wasl"></div></div>`;
   M.draw($('#mus'), s.part.p, s.part.h); M.drawWasl($('#wasl'), s.part.p, s.part.h);
-  M.page(s.part.p).then(pg => {
-    const by = bySura(pg, s.part);
-    const box = $('#lnk'); if (!box) return;
-    box.innerHTML = reciteLinks(by);
-  }).catch(() => { });
 }
 
 function vTafsir(s, el) {
@@ -495,7 +525,7 @@ function stopRec(keep) {
   try { r.mr?.state !== 'inactive' && r.mr?.stop(); } catch { } r.stream?.getTracks().forEach(t => t.stop()); r.audio?.pause(); if (r.url) URL.revokeObjectURL(r.url);
 }
 function vRecord(s, el, msg = '') {
-  el.innerHTML = `${msg ? `<p class="tip bad">${msg}</p>` : ''}<p>${L(`أغلق المصحف واقرأ ثلاث مرات متتالية، كل قراءة ${limitsText(s.part)}. أي خطأ أو تردد يعيدها.`, `Close the mushaf and recite three times in a row, ${limitsText(s.part)} each. Any mistake or hesitation restarts all three.`)}</p>
+  el.innerHTML = `${msg ? `<p class="tip bad">${msg}</p>` : ''}<p>${L(`أغلق المصحف واقرأ ثلاث مرات متتالية. المس بعد كل قراءة. أي خطأ أو تردد يعيدها.`, `Close the mushaf and recite three times in a row. Tap after each reading. Any mistake or hesitation restarts all three.`)}</p>
   <button class="btn gold" data-a="rec">${L(`ابدأ التسجيل`, `Start recording`)}</button>
   <label class="small mute file"><span class="link">${L(`أو أرفق مقطعًا مسجلًا`, `Or attach a recording`)}</span><input type="file" id="recfile" accept="audio/*"></label>`;
   cur.rs = s; cur.rel = el;
@@ -508,24 +538,21 @@ async function startRec() {
   const mr = new MediaRecorder(stream), r = rec = { mr, stream, chunks: [], lap: 0, laps: [], c: {}, s, el };
   mr.ondataavailable = e => e.data.size && r.chunks.push(e.data);
   mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); if (rec === r) review(r, new Blob(r.chunks, { type: mr.mimeType })); };
-  mr.start(1000); restart(r.c); recUI();
+  mr.start(1000); r.began = Date.now(); recUI();
 }
 function recUI() {
   const r = rec;
-  r.el.innerHTML = `<div class="count"><p class="rec">${L(`● يُسجَّل الآن`, `● Recording`)}</p><div class="big" data-t="rec"></div><div class="laps">${[0, 1, 2].map(i => `<span class="${i < r.lap ? 'ok' : i === r.lap ? 'on' : ''}">${L(`القراءة ${ar(i + 1)}`, `Reading ${i + 1}`)}${r.laps[i] ? '<br>' + mmss(r.laps[i]) : ''}</span>`).join('')}</div>
-  <button class="btn main wide" data-a="lap">${L(`أتممت القراءة ${ar(r.lap + 1)}`, `Finished reading ${r.lap + 1}`)}</button><div class="row" style="justify-content:center"><button class="btn" data-a="rpause">${r.c.pa ? L(`استأنف`, `Resume`) : L(`إيقاف مؤقت`, `Pause`)}</button><button class="btn bad" data-a="rcancel">${L(`أخطأت`, `I made a mistake`)}</button></div></div>`; tick();
+  r.el.innerHTML = `<div class="count"><p class="rec">${L(`● يُسجَّل الآن`, `● Recording`)}</p><div class="laps">${[0, 1, 2].map(i => `<span class="${i < r.lap ? 'ok' : i === r.lap ? 'on' : ''}">${L(`القراءة ${ar(i + 1)}`, `Reading ${i + 1}`)}</span>`).join('')}</div>
+  <button class="btn main wide" data-a="lap">${L(`أتممت القراءة ${ar(r.lap + 1)}`, `Finished reading ${r.lap + 1}`)}</button><div class="row" style="justify-content:center"><button class="btn bad" data-a="rcancel">${L(`أخطأت`, `I made a mistake`)}</button></div></div>`;
 }
 function lap() {
-  const r = rec, t = net(r.c), l = E.limits(r.s.part);
-  if (r.c.pa) return toast(L(`المؤقت متوقف. استأنفه أولًا.`, `The timer is paused. Resume it first.`));
-  const fail = t < l.min ? `${L(`أُلغي التسجيل: القراءة ${ar(r.lap + 1)} استغرقت ${mmss(t)}، والحد الأدنى ${mmss(l.min)}.`, `Recording cancelled: reading ${r.lap + 1} took ${mmss(t)}, and the minimum is ${mmss(l.min)}.`)}` : t > maxOf(r.s.part) ? `${L(`أُلغي التسجيل: القراءة ${ar(r.lap + 1)} استغرقت ${mmss(t)}، والحد الأعلى ${mmss(l.max)}.`, `Recording cancelled: reading ${r.lap + 1} took ${mmss(t)}, and the maximum is ${mmss(l.max)}.`)}` : '';
-  if (fail) { const { s, el } = r; stopRec(); return vRecord(s, el, fail + L(' أعد المرات الثلاث.', ' Redo all three readings.')); }
-  r.laps[r.lap++] = t; if (r.lap === E.RECORD) { r.el.innerHTML = `<p>${L(`جارٍ تجهيز المقطع…`, `Preparing the clip…`)}</p>`; return r.mr.stop(); }
-  restart(r.c); recUI();
+  const r = rec;
+  r.lap++; if (r.lap === E.RECORD) { r.el.innerHTML = `<p>${L(`جارٍ تجهيز المقطع…`, `Preparing the clip…`)}</p>`; return r.mr.stop(); }
+  recUI();
 }
 function review(r, blob) {
-  r.url = URL.createObjectURL(blob); r.audio = new Audio(r.url); r.total = r.laps.reduce((a, b) => a + b, 0);
-  r.el.innerHTML = `<p><b>${L(`استمع كاملًا وتابع في المصحف.`, `Listen to all of it and follow in the mushaf.`)}</b> ${r.laps.map(mmss).join(L('، ', ', '))}</p>
+  r.url = URL.createObjectURL(blob); r.audio = new Audio(r.url); r.total = r.began ? (Date.now() - r.began) / 1000 : 0;
+  r.el.innerHTML = `<p><b>${L(`استمع كاملًا وتابع في المصحف.`, `Listen to all of it and follow in the mushaf.`)}</b></p>
   <div class="row"><button class="btn main" data-a="play" id="play">${L(`استمع`, `Play`)}</button><span class="small mute" data-t="play"></span></div><div class="bar"><i id="pb"></i></div><div id="mus"></div>
   <div class="row"><button class="btn gold" data-a="clean" id="clean" disabled>${L(`سليم`, `Correct`)}</button><button class="btn bad" data-a="fault">${L(`فيه خطأ`, `Has a mistake`)}</button></div>`;
   r.audio.ontimeupdate = () => { const d = isFinite(r.audio.duration) ? r.audio.duration : r.total; $('#pb') && ($('#pb').style.width = Math.min(100, r.audio.currentTime / d * 100) + '%'); };
@@ -535,41 +562,39 @@ function review(r, blob) {
 }
 document.addEventListener('change', ev => {
   if (ev.target.id === 'recfile' && ev.target.files[0]) {
-    const f = ev.target.files[0], { rs: s, rel: el } = cur, l = E.limits(s.part), a = new Audio(), u = URL.createObjectURL(f);
+    const f = ev.target.files[0], { rs: s, rel: el } = cur, a = new Audio(), u = URL.createObjectURL(f);
     a.onloadedmetadata = () => {
-      URL.revokeObjectURL(u); const d = a.duration;
-      if (!isFinite(d) || d < 3 * l.min || d > 3 * maxOf(s.part)) return vRecord(s, el, `${L(`مدة المقطع ${isFinite(d) ? mmss(d) : 'غير معروفة'}. ثلاث قراءات متتالية تكون بين ${mmss(3 * l.min)} و${mmss(3 * l.max)}.`, `Clip length: ${isFinite(d) ? mmss(d) : 'unknown'}. Three readings in a row take between ${mmss(3 * l.min)} and ${mmss(3 * l.max)}.`)}`);
-      stopRec(); rec = { s, el, laps: [d / 3, d / 3, d / 3], c: {} }; review(rec, f); $('p', el).lastChild.textContent = ' ' + mmss(d);
+      URL.revokeObjectURL(u);
+      if (!isFinite(a.duration) || a.duration <= 0) return vRecord(s, el, L(`تعذّرت قراءة مدة هذا المقطع. جرّب ملفًا آخر.`, `This clip’s length could not be read. Try another file.`));
+      stopRec(); rec = { s, el, began: 0 }; review(rec, f);
     };
     a.onerror = () => vRecord(s, el, L(`تعذّرت قراءة الملف. جرّب صيغة أخرى.`, `The file could not be read. Try another format.`)); a.src = u;
   }
-  if (S && view() === 'prefs') { if (ev.target.id === 'f-remind' || ev.target.id === 'f-friends') return Notes.toggle(ev.target); if (ev.target.id === 'f-rec') S.reciter = ev.target.value; else if (ev.target.id === 'f-taf') S.tafsir = ev.target.value; else if (ev.target.id === 'f-grace') S.grace = ev.target.checked; else if (ev.target.id === 'f-snd') { S.mute = !ev.target.checked; beep(520); } else return; save(); toast(L(`حُفظ.`, `Saved.`)); }
+  if (S && view() === 'prefs') { if (ev.target.id === 'f-remind' || ev.target.id === 'f-friends') return Notes.toggle(ev.target); if (ev.target.id === 'f-rec') S.reciter = ev.target.value; else if (ev.target.id === 'f-taf') S.tafsir = ev.target.value; else if (ev.target.id === 'f-snd') { S.mute = !ev.target.checked; beep(520); } else return; save(); toast(L(`حُفظ.`, `Saved.`)); }
   if (S && ev.target.id === 'pd') { pday = Math.min(E.units(S.track).length, Math.max(1, Math.floor(+ev.target.value) || 1)); drawPlan(); }
 });
 
 function peek(id, dir = 0) {
   if (rec) return toast(L('أنهِ التسجيل أولًا، ثم ارجع إلى ما قبله.', 'Finish the recording first, then go back.'));
+  stopHear();
   const pl = plan(), done = steps(pl).filter(x => S.prog.done[x.id]), k = done.findIndex(x => x.id === id), s = done[k]; if (!s) return;
   const d = $('#dlg'), c = cur && S.prog.cnt[cur.s.id];
-  if (!d.open) {
-    const hold = c?.t0 && !c.pa ? c : null; if (hold) pause(hold);
-    d.addEventListener('close', () => { if (hold?.pa && !d.dataset.redo) pause(hold); delete d.dataset.redo; if (S) save(); }, { once: true });
-  }
+  if (!d.open) d.addEventListener('close', () => { stopHear(); delete d.dataset.redo; if (S) save(); }, { once: true });
   const recorded = s.part && S.prog.done['r' + E.partId(s.part)], n = s.range ? unitName(s.range.lo, s.range.hi) : partName(s.part);
   const info = { yesterday: L(`كررته ${times(s.need)} غيبًا.`, `Repeated ${s.need} times from memory.`), record: L('سجّلته ثلاث مرات وراجعته. لا يُحفظ المقطع بعد إتمام الخطوة.', 'Recorded three times and checked. The clip is not kept after the step.'), repeat: L(`كررته ${times(s.need)} غيبًا.`, `Repeated ${s.need} times from memory.`), rabt: L('قرأته مرة واحدة غيبًا.', 'Recited once from memory.'), review: L('قرأته مرة واحدة غيبًا.', 'Recited once from memory.') }[s.t];
   const arrow = (j, t, w) => `<button class="btn ico ${w}" data-x="to" data-i="${done[j]?.id || ''}" data-d="${j - k}" aria-label="${t}" ${done[j] ? '' : 'disabled'}>${IC.go}</button>`;
   dialog(`<div class="grab"><i></i><div class="ph">${arrow(k - 1, L('الخطوة السابقة', 'Previous step'), 'back')}<div><h2>${stepName(s, pl)}</h2><span class="small mute">${s.t === 'yesterday' ? L('أُنجزت', 'Done') : n}</span></div>${arrow(k + 1, L('الخطوة التالية', 'Next step'), '')}</div></div>
-  <div id="pk" class="stack">${info ? `<p>${info}</p>` : s.t === 'tafsir' ? `<div class="taf" id="pktaf" tabindex="0">${L('جارٍ التحميل…', 'Loading…')}</div>` : `<div id="pklnk" class="stack"></div>${recorded ? `<div id="pkm" class="tip"><p>${L('سجّلت هذا الوجه، فلا يُفتح المصحف إلا إن جزمت بالنسيان.', 'You have recorded this page, so open the mushaf only if you are sure you forgot.')}</p><button class="btn bad" data-x="mus">${L('افتح المصحف', 'Open the mushaf')}</button></div>` : '<div id="pkm"></div>'}`}</div>
+  <div id="pk" class="stack">${info ? `<p>${info}</p>` : s.t === 'tafsir' ? `<div class="taf" id="pktaf" tabindex="0">${L('جارٍ التحميل…', 'Loading…')}</div>` : `${hearBox(s.part)}${recorded ? `<div id="pkm" class="tip"><p>${L('سجّلت هذا الوجه، فلا يُفتح المصحف إلا إن جزمت بالنسيان.', 'You have recorded this page, so open the mushaf only if you are sure you forgot.')}</p><button class="btn bad" data-x="mus">${L('افتح المصحف', 'Open the mushaf')}</button></div>` : '<div id="pkm"></div>'}`}</div>
   <div class="row"><button class="btn main" data-x="close">${L('رجوع إلى خطوتي', 'Back to my step')}</button><button class="btn" data-x="redo">${L('أعد هذه الخطوة', 'Redo this step')}</button></div>`, (x, _, b) => {
     if (x === 'to') return peek(b.dataset.i, +b.dataset.d);
     if (x === 'mus') { const m = $('#pkm'); m.innerHTML = ''; M.draw(m, s.part.p, s.part.h); return rise(m); }
-    if (c?.t0 && c.n && cur.s.t === 'repeat') return d.close(), toast(L('أنهِ جلسة التكرار الجارية أولًا حتى لا يضيع عدّها.', 'End the current repetition session first so its count is not lost.'));
+    if (c?.n && cur.s.t === 'repeat') return d.close(), toast(L('أنهِ جلسة التكرار الجارية أولًا حتى لا يضيع عدّها.', 'End the current repetition session first so its count is not lost.'));
     dialog(`<h2>${L('إعادة الخطوة؟', 'Redo this step?')}</h2><p>${L('تعود هذه الخطوة غير منجزة وتبدأ من أولها، وتبقى الخطوات الأخرى كما هي.', 'This step becomes unfinished and starts from the beginning. The other steps stay as they are.')}</p><div class="row"><button class="btn bad" data-x="yes">${L('أعدها', 'Redo it')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, () => {
       d.dataset.redo = 1; d.close(); delete S.prog.done[s.id]; delete S.prog.cnt[s.id]; delete S.prog.tiles[s.id]; save(); draw(); rise($('#act')); $(wide.matches ? '#main' : '.now')?.scrollIntoView({ block: 'start' });
     });
   });
   d.className = 'sheet'; if (dir) slide($('#pk'), dir);
-  if (s.t === 'listen' || s.t === 'tafsir') M.page(s.part.p).then(pg => { const l = $('#pklnk'), t = $('#pktaf'); if (l) l.innerHTML = reciteLinks(bySura(pg, s.part)); if (t) fillTafsir(t, pg, s.part); }).catch(() => { const t = $('#pktaf'); if (t) t.textContent = L('تعذّر التحميل. تحقق من الاتصال.', 'Could not load. Check your connection.'); });
+  if (s.t === 'tafsir') M.page(s.part.p).then(pg => { const t = $('#pktaf'); if (t) fillTafsir(t, pg, s.part); }).catch(() => { const t = $('#pktaf'); if (t) t.textContent = L('تعذّر التحميل. تحقق من الاتصال.', 'Could not load. Check your connection.'); });
   if (s.t === 'listen' && !recorded) M.draw($('#pkm'), s.part.p, s.part.h);
 }
 
@@ -578,8 +603,7 @@ function forgot() {
   dialog(`<h2>${L(`هل تجزم بالنسيان؟`, `Are you sure you forgot?`)}</h2><p>${L(`إن كان مجرد شك فأكمل. فتح المصحف يلغي القراءة الحالية، وبعده كرّر موضع الخطأ ٤٠ مرة.`, `If it is only a doubt, carry on. Opening the mushaf cancels the current reading, and you then repeat the mistaken spot 40 times.`)}</p>${P.length > 1 ? `<label class="fld">${L(`الوجه`, `Page`)}<select id="fp">${[...new Set(P.map(x => x.p))].map(p => `<option value="${p}">${ar(p)}</option>`).join('')}</select></label>` : ''}<div class="row"><button class="btn main" data-x="close">${L(`أكمل`, `Carry on`)}</button><button class="btn bad" data-x="open">${L(`افتح المصحف`, `Open the mushaf`)}</button></div>`, (x, d) => {
     const p = +($('#fp')?.value || P[0].p);
     dialog(`<div id="fm"></div><button class="btn main wide" data-x="back">${L(`أغلق المصحف`, `Close the mushaf`)}</button>`, () => { d.close(); });
-    M.draw($('#fm'), p, 0); const c = S.prog.cnt[s.id];
-    if (c?.t0) { c.pa = c.pa || clock(); d.addEventListener('close', () => { restart(c); c.last = clock(); save(); again(); }, { once: true }); }
+    M.draw($('#fm'), p, 0);
   });
 }
 
@@ -595,7 +619,7 @@ function doCommit() {
 }
 function confirmReset() {
   dialog(`<h2>${L(`إعادة الدورة`, `Restart the course`)}</h2><p>${L(`سيُمحى موضعك (اليوم ${ar(S.n + 1)}) وسجل أيامك، وتبدأ من اليوم الأول. لا يمكن التراجع.`, `This erases your place (day ${S.n + 1}) and your log, and starts again from day one. It cannot be undone.`)}</p><div class="row"><button class="btn bad" data-x="yes">${L(`امحُ وابدأ من جديد`, `Erase and start over`)}</button><button class="btn" data-x="no">${L(`رجوع`, `Back`)}</button></div>`, (x, d) => {
-    d.close(); if (x === 'yes') { const o = S; S = { ...fresh(o.track, 1, o.reciter, o.tafsir), grace: o.grace, cycles: o.cycles + 1 }; save(); location.hash = 'today'; } draw();
+    d.close(); if (x === 'yes') { const o = S; S = { ...fresh(o.track, 1, o.reciter, o.tafsir), cycles: o.cycles + 1 }; save(); location.hash = 'today'; } draw();
   });
 }
 
@@ -718,8 +742,7 @@ function drawMine() {
 function drawPrefs() {
   if (page() === 'my-plan') return drawMine();
   $('#main').innerHTML = `<div class="wrap"><div class="minis">${modeSeg()}${langSeg()}</div><div class="two">${prefFields(S)}</div>${withSeg(S.with || 'solo')}
-  <label class="ck" style="margin-top:12px"><input type="checkbox" id="f-grace" ${S.grace ? 'checked' : ''}><span>${L(`اسمح بخمس ثوانٍ فوق الحد الأعلى`, `Allow five seconds over the time limit`)}</span></label>
-  <label class="ck"><input type="checkbox" id="f-snd" ${S.mute ? '' : 'checked'}><span>${L(`نغمة خفيفة عند كل عدّة`, `Soft tone on every count`)}</span></label>
+  <label class="ck" style="margin-top:12px"><input type="checkbox" id="f-snd" ${S.mute ? '' : 'checked'}><span>${L(`نغمة خفيفة عند كل عدّة`, `Soft tone on every count`)}</span></label>
   <label class="ck"><input type="checkbox" id="f-remind" ${Notes.on().remind ? 'checked' : ''}><span>${L(`تذكير الساعة 6 مساءً إذا لم يُؤكَّد الورد`, `Remind at 6 pm if today’s portion is not confirmed`)}</span></label>
   <label class="ck"><input type="checkbox" id="f-friends" ${Notes.on().friends ? 'checked' : ''}><span>${L(`إشعار عند إتمام صديق الخطة`, `Notify when a plan friend finishes`)}</span></label>
   <button class="btn wide rulesbtn" data-a="rules">${L(`شروط البرنامج`, `Programme rules`)}</button>
@@ -727,12 +750,12 @@ function drawPrefs() {
   <button class="btn wide exit" data-a="logout">${L('تسجيل الخروج', 'Sign out')}</button>
   ${cloud?.user?.() ? `<button class="btn wide bad" data-a="delacc">${L('حذف الحساب', 'Delete account')}</button>` : ''}`}
   ${legalLinks()}
-  <div class="sig"><i aria-hidden="true">${IC.logo}</i><b>${L('ثَبِت', 'Thabit')}</b></div>
+  <div class="sig"><i aria-hidden="true">${IC.logo}</i><b>${L('ثَبِّت', 'Thabit')}</b></div>
   <p class="small mute rights">${L('جميع حقوق المنهج والخطة محفوظة لـ جمعية «برنامج تكرار لحفظ القرآن وإتقانه» الدرعية-الرياض، وهذا التطبيق مستقل لا يتبع الجمعية ولا يتبع أي جهة أخرى.', 'All rights to the method and plan are reserved to the association “Tikrar Programme for Memorising and Mastering the Quran”, Diriyah–Riyadh. This app is independent and is not affiliated with the association or any other body.')}</p></div>`;
 }
 const RULES = () => L([
   'بداية اليوم ونهايته: يبدأ اليوم وينتهي عند منتصف الليل، وما لم يُؤكَّد إنجازه قبل ذلك يُعدّ يومًا فائتًا.',
-  'مدة القراءة: تستغرق قراءة الوجه الواحد من دقيقة إلى دقيقة ونصف، ونصف الوجه من نصف دقيقة إلى دقيقة، دون احتساب وقت التوقف العارض (كالنحنحة والعطاس). ويُعامل الوجهان (١) و(٢) معاملة نصف الوجه لقصرهما.',
+  'العدّ: بعد كل قراءة أو تكرار تُلمس الدائرة لتُحسب العدّة، بلا انتظار مدة.',
   'آلية التسجيل: يُسجَّل كل وجه ثلاث مرات متتالية في مقطع واحد، ثم يُستمع إلى التسجيل مع المتابعة في المصحف؛ وفي حال وجود أي خطأ، تُعاد المرات الثلاث.',
   'جلسات التكرار: يُؤدّى التكرار في جلسة واحدة أو جلستين، بحيث لا تقل الجلسة عن (١٥) مرة، ويسبق الجلسة الثانية تسجيل المقطع ثلاث مرات. كما يؤدي الانقطاع لأكثر من عشر دقائق إلى إنهاء الجلسة.',
   'استقلالية التكرار: يُكرَّر كل وجه على حدة، ولا يجوز جمع أكثر من وجه في تكرار واحد.',
@@ -742,7 +765,7 @@ const RULES = () => L([
   'الغياب وعدم التأكيد: يؤدي عدم التأكيد لمدة أربعة أيام في الشهر إلى إيقاف الحفظ الجديد وتكرار الأمس، مع بقاء الربط والمراجعة، حتى إعادة الدورة.',
 ], [
   'Start and end of the day: The day begins and ends at midnight. Anything not confirmed before then counts as a missed day.',
-  'Reading time: One page takes one to one and a half minutes, and half a page takes half a minute to one minute, not counting incidental pauses such as clearing the throat or sneezing. Pages 1 and 2 are treated as half pages because they are short.',
+  'Counting: After each reading or repetition, tap the circle to count it, with no waiting time.',
   'Recording: Each page is recorded three times in a row in one clip, then the recording is played while following in the mushaf. If there is any mistake, all three readings are repeated.',
   'Repetition sessions: Repetition is done in one or two sessions, and a session is never fewer than 15. The second session is preceded by recording the portion three times. A break of more than ten minutes ends the session.',
   'Independent repetition: Each page is repeated on its own. More than one page may not be combined in one repetition.',
@@ -790,21 +813,29 @@ const ACT = {
   env() { S.prog.env = true; save(); draw(); rise($('#act')); },
   rules() { dialog(`<h2>${L(`شروط البرنامج`, `Programme rules`)}</h2><ul class="rules">${RULES().map(t => `<li>${t}</li>`).join('')}</ul><div class="row"><button class="btn main" data-x="close">${L(`حسنًا`, `OK`)}</button></div>`); },
   peek(b) { peek(b.dataset.i); },
+  step(b) { if (rec) return toast(L('أنهِ التسجيل أولًا.', 'Finish the recording first.')); stepPick = b.dataset.i; draw(); },
   leave() { dialog(`<h2>${L(`إجازة اليوم؟`, `Take today off?`)}</h2><p>${L(`يتوقف الحفظ الجديد فقط، ويبقى الربط${S.rev.r ? ' والمراجعة' : ''}. يبقى لك ${ar(E.MAX_LEAVE - E.leaves(S.log, today().slice(0, 7)) - 1)} من ٤ هذا الشهر.`, `Only new memorisation stops. You still do linking${S.rev.r ? ' and review' : ''}. You will have ${E.MAX_LEAVE - E.leaves(S.log, today().slice(0, 7)) - 1} of 4 left this month.`)}</p><div class="row"><button class="btn gold" data-x="yes">${L(`خذ الإجازة`, `Take the day off`)}</button><button class="btn" data-x="close">${L(`رجوع`, `Back`)}</button></div>`, (x, d) => { d.close(); S.prog.leave = true; save(); draw(); }); },
   unleave() { S.prog = { ...newProg(), env: S.prog.env }; save(); draw(); },
-  start() { const { s } = cur, c = S.prog.cnt[s.id] ||= {}; c.n ||= 0; c.last = clock(); restart(c); save(); again(); },
   tap: tapCount,
-  undo() { const c = S.prog.cnt[cur.s.id]; if (!c.u) return; Object.assign(c, c.u, { pa: 0, last: clock() }); delete c.u; save(); again(); toast(L(`أُلغيت آخر عدّة.`, `Last count undone.`)); },
+  undo() { const c = S.prog.cnt[cur.s.id]; if (!c.u) return; c.n = c.u.n; delete c.u; save(); again(); toast(L(`أُلغيت آخر عدّة.`, `Last count undone.`)); },
   focus() { setFocus(!focus); },
-  pause() { pause(S.prog.cnt[cur.s.id]); save(); again(); },
-  redo() { restart(S.prog.cnt[cur.s.id]); save(); again(); toast(L(`بدأ مؤقت القراءة من جديد.`, `The reading timer restarted.`)); },
   endses() { const { s } = cur, c = S.prog.cnt[s.id], void_ = c.first || c.n < E.MIN_SESSION; dialog(`<h2>${L(`إنهاء الجلسة؟`, `End the session?`)}</h2><p>${void_ ? (c.first ? L(`لم تكتمل الجلسة الثانية، فستُلغى كلها.`, `The second session is incomplete, so all of it will be cancelled.`) : `${L(`كررت ${ar(c.n)} فقط، وما دون ${ar(E.MIN_SESSION)} يُلغى ولا يُحسب.`, `You have done only ${c.n}. Anything under ${E.MIN_SESSION} is cancelled and not counted.`)}`) : `${L(`ستُحسب ${ar(c.n)} في الجلسة الأولى، وتبقى جلسة واحدة عددها ${ar(E.sessionTarget(s.need, c.n))}، ويسبقها تسجيل ثلاث مرات.`, `The first session will count ${c.n}. One session of ${E.sessionTarget(s.need, c.n)} remains, and it starts with three recorded readings.`)}`}</p><div class="row"><button class="btn main" data-x="close">${L(`أكمل الجلسة`, `Continue session`)}</button><button class="btn bad" data-x="yes">${L(`أنهها`, `End it`)}</button></div>`, (x, d) => { d.close(); endSession(); }); },
   forgot,
   taf() { finish(cur.s); }, tiles() { finish(cur.s); },
   tile(b) { const o = S.prog.tiles[cur.s.id], i = b.dataset.i; o[i] = !o[i]; b.setAttribute('aria-pressed', o[i]); pop(b, o[i] ? .86 : .95); save(); tileCount(cur.s); },
-  rec: startRec, lap, rpause() { pause(rec.c); recUI(); },
+  rec: startRec, lap,
   rcancel() { const { s, el } = rec; stopRec(); vRecord(s, el, L(`أُلغي التسجيل. أعد المرات الثلاث من البداية.`, `Recording cancelled. Redo all three readings from the start.`)); },
   play() { const a = rec.audio; if (a.paused) { a.play().catch(() => toast(L(`تعذّر التشغيل، اضغط مرة أخرى.`, `Could not play. Tap again.`))); $('#play').textContent = L(`إيقاف مؤقت`, `Pause`); } else { a.pause(); $('#play').textContent = L(`أكمل الاستماع`, `Keep listening`); } },
+  hear(b) {
+    const box = b.closest('.hear'); if (!box) return;
+    if (hear?.box === box) {
+      if (hear.done) { hear.done = false; hear.i = 0; return loadHear(); }
+      if (hear.audio.paused) hear.audio.play().then(paintHear).catch(() => toast(L(`تعذّر التشغيل، اضغط مرة أخرى.`, `Could not play. Tap again.`)));
+      else hear.audio.pause();
+      return paintHear();
+    }
+    stopHear(); startHear(box);
+  },
   fault() { const { s, el } = rec; stopRec(); vRecord(s, el, L(`أُلغي التسجيل. صحّح الخطأ من المصحف، ثم أعد المرات الثلاث.`, `Recording cancelled. Correct the mistake from the mushaf, then redo all three readings.`)); },
   clean() { if (!rec?.heard) return; if (rec.s.sub) { const s = rec.s; stopRec(); S.prog.cnt[s.id].ver = 1; save(); again(); } else finish(rec.s); },
   commit, reset: confirmReset,
@@ -869,21 +900,13 @@ Notes.boot();
 
 function tick() {
   if (!S) return; G.tick();
-  if (S.prog.date !== today()) { stopRec(); $('#dlg').close(); draw(); return; }
+  if (S.prog.date !== today()) { stopRec(); stopHear(); $('#dlg').close(); draw(); return; }
   const set = (k, v) => document.querySelectorAll(`[data-t=${k}]`).forEach(e => { if (e.textContent !== v) e.textContent = v; });
   const d = now(), m = new Date(d); m.setHours(24, 0, 0, 0); const left = Math.ceil((m - d) / 6e4);
   set('mid', `${left >= 60 ? ar(Math.floor(left / 60)) + L(' س و', ' h ') : ''}${ar(left % 60)}${L(' د', ' min')}`);
-  if (rec?.mr?.state === 'recording') { const t = net(rec.c), l = E.limits(rec.s.part); set('rec', mmss(t)); const b = $('[data-t=rec]'); if (b) b.style.color = t > l.max ? 'var(--bad)' : t >= l.min ? 'var(--goldink)' : ''; }
   if (rec?.audio) set('play', mmss(rec.audio.currentTime));
   const c = cur && view() === 'today' && !committed() && S.prog.cnt[cur.s.id];
-  if (c?.t0) {
-    const t = net(c), l = E.limits(cur.s.part); set('net', mmss(t));
-    const lb = $('#lsn'); if (lb && cur.s.t === 'listen') {
-      const wait = Math.ceil(l.min - t), tx = wait > 0 ? `${L(`بقي ${mmss(wait)}`, `${mmss(wait)} left`)}` : `${L(`أتممت السماع ${cur.s.need > 1 ? ar(c.n + 1) : ''}`, `Finished listening ${cur.s.need > 1 ? c.n + 1 : ''}`)}`; lb.disabled = wait > 0; if (lb.textContent !== tx) lb.textContent = tx;
-    }
-    $('#tap')?.setAttribute('data-st', t < l.min ? 'early' : t > l.max ? 'over' : 'ok');
-    if (cur.s.t === 'repeat' && !$('#dlg').open && clock() - c.last > IDLE && $('#tap')) endSession(true);
-  }
+  if (c && cur.s.t === 'repeat' && c.n && c.last && !$('#dlg').open && clock() - c.last > IDLE && $('#tap')) endSession(true);
 }
 setInterval(tick, 250);
 addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(saveT); push(); } else tick(); });

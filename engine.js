@@ -49,9 +49,6 @@
   }
   const span = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => ({ p: a + i, h: 0 }));
 
-  // حدود القراءة بالثواني. الوجهان 1 و2 نصف وجه في مقدارهما، وكذلك تعاملهما مذكرة نصف الوجه.
-  const limits = part => (part.h || part.p <= 2 ? { min: 30, max: 60 } : { min: 60, max: 90 });
-
   // موضع المراجعة: r رقم الجولة، k اليوم داخلها، size عدد الوحدات التي خرجت من الربط
   function reviewStart(n) {
     if (n < 32) return { r: 0, k: 0, size: 0 };
@@ -85,7 +82,7 @@
   }
 
   const partId = x => x.p + (x.h ? '-' + x.h : '');
-  // الخطوات بالترتيب الملزم. كل وجه يُسمع ويُفسَّر ويُسجَّل ويُكرَّر وحده قبل الانتقال إلى الذي يليه.
+  // كل وجه يُسمع ويُفسَّر ويُسجَّل ويُكرَّر وحده. السماع والتفسير والتسجيل مفتوحة معًا، والتكرار بعد التسجيل.
   function steps(track, plan) {
     const t = TRACKS[base(track)], U = units(track), out = [];
     if (plan.yesterday) for (const x of U[plan.yesterday - 1]) out.push({ id: 'y' + partId(x), t: 'yesterday', part: x, need: YESTERDAY });
@@ -141,6 +138,6 @@
     const D = units(track).length, m = Math.min(n, D); return { track: track + '|' + add, n: m, rev: rev.r ? { ...rev, size: Math.min(rev.size, m) } : rev };
   }
 
-  const api = { base, scope, items, itemPages, valid, extend, TRACKS, YESTERDAY, RECORD, MIN_SESSION, ROUND, MAX_LEAVE, MAX_ABSENT, units, limits, reviewStart, reviewNext, dayPlan, steps, partId, sessionTarget, endSession, pages, key, parse, add, mark, setMark, absences, leaves };
+  const api = { base, scope, items, itemPages, valid, extend, TRACKS, YESTERDAY, RECORD, MIN_SESSION, ROUND, MAX_LEAVE, MAX_ABSENT, units, reviewStart, reviewNext, dayPlan, steps, partId, sessionTarget, endSession, pages, key, parse, add, mark, setMark, absences, leaves };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Engine = api;
 })(this);

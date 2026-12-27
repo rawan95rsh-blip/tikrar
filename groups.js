@@ -12,7 +12,7 @@
 
   root.Groups = function ({ $, L, ar, esc, IC, E, dialog, toast, anim, pop, rise, avatar, trackName, dayOf, mmss, seg, cloud, plan, isDemo, redraw, route, friendsChanged }) {
     let B = null, key = null, stops = [], opened = null, stopRoom = null;
-    let me, groups = [], seekers = [], links = [], mine = {}, members = null, err = '', off = 0, tab = 'groups', sent = '', phase = '', busy = false;
+    let me, groups = [], seekers = [], links = [], blocks = [], mine = {}, members = null, err = '', off = 0, tab = 'groups', sent = '', phase = '', busy = false;
     const w = (f, m) => (me?.gender === 'm' ? m : f);
     const at = () => ({ name: me.name, ...plan() });
     const now = () => Date.now() + off;
@@ -25,13 +25,13 @@
       if (k === 'preview') B = preview(L); else if (cloud.social) B = cloud.social; else return;
       stops.push(B.me(p => {
         const was = JSON.stringify([me?.name, me?.groups, me?.gender]), first = !me; me = p; err = '';
-        if (p && first) { stops.push(B.links(x => { links = x; changed('links'); friendsChanged(); publish(); }, fail)); B.offset().then(o => off = o, () => { }); }
+        if (p && first) { stops.push(B.links(x => { links = x; changed('links'); friendsChanged(); publish(); }, fail)); if (B.blocks) stops.push(B.blocks(x => { blocks = x; changed('blocks'); }, fail)); B.offset().then(o => off = o, () => { }); }
         if (p) follow(); if (was !== JSON.stringify([p?.name, p?.groups, p?.gender]) || first) changed('me'); if (p) publish();
       }, fail));
     }
     function stop() {
       stops.forEach(f => f()); stopRoom?.(); Object.values(mine).forEach(m => m.stop()); $('#sit')?.remove();
-      stops = []; key = B = stopRoom = opened = members = null; me = undefined; groups = []; seekers = []; links = []; mine = {}; sent = phase = err = ''; off = 0; tab = 'groups'; listing = false;
+      stops = []; key = B = stopRoom = opened = members = null; me = undefined; groups = []; seekers = []; links = []; blocks = []; mine = {}; sent = phase = err = ''; off = 0; tab = 'groups'; listing = false;
     }
     const fail = e => { err = e?.code || 'x'; changed(); };
     function follow() {
@@ -58,8 +58,9 @@
 
     const other = l => { const u = l.ids.find(x => x !== uid()), p = l.who[u]; return p && { id: u, ...p }; };
     const linkOf = u => links.find(l => l.ids.includes(u));
-    const asks = () => links.filter(l => l.state === 'wait' && l.ids[1] === uid());
-    const friends = () => links.filter(l => l.state === 'yes').map(other).filter(Boolean).map(p => ({ ...p, id: 'u:' + p.id, live: true }));
+    const isBlocked = (kind, id) => blocks.some(b => b.kind === kind && b.target === id);
+    const asks = () => links.filter(l => l.state === 'wait' && l.ids[1] === uid() && !isBlocked('person', other(l)?.id));
+    const friends = () => links.filter(l => l.state === 'yes').map(other).filter(p => p && !isBlocked('person', p.id)).map(p => ({ ...p, id: 'u:' + p.id, live: true }));
     function badge() { const a = $('#nav [href="#explore"]'); if (!a) return; const n = me ? asks().length : 0; a.classList.toggle('has', !!n); }
 
     const clockOf = g => {
@@ -104,7 +105,7 @@
       if (old) scrollTo(0, x);
     }
     function drawGroups() {
-      const M = me.groups.map(id => mine[id]?.g).filter(Boolean), O = groups.filter(g => !me.groups.includes(g.id) && g.size < SEATS).sort((a, b) => !!clockOf(b) - !!clockOf(a) || b.size - a.size || ms(b.at) - ms(a.at));
+      const M = me.groups.map(id => mine[id]?.g).filter(g => g && !isBlocked('group', g.id)), O = groups.filter(g => !me.groups.includes(g.id) && g.size < SEATS && !isBlocked('group', g.id) && !isBlocked('person', g.owner)).sort((a, b) => !!clockOf(b) - !!clockOf(a) || b.size - a.size || ms(b.at) - ms(a.at));
       const add = me.groups.length < 3
         ? `<button class="gc new" data-a="g" data-g="new"><span class="art"><i>+</i></span><b>${L('قروب جديد', 'New group')}</b></button>`
         : `<div class="gc cap" role="note"><span class="art"><i>+</i></span><b>${L('قروب جديد', 'New group')}</b><span class="why">${L('أقصى عدد ثلاثة قروبات. غادر أحدها أولًا.', 'You can be in three groups at most. Leave one first.')}</span></div>`;
@@ -115,7 +116,8 @@
       return `${a.length ? `<ul class="asks">${a.map(l => { const p = other(l); return `<li>${avatar(p)}<span><b>${esc(p.name)}</b><small>${L(`${w('تطلب', 'يطلب')} صداقتك للخطة`, 'wants to be your plan friend')}</small></span><button class="btn main" data-a="g" data-g="yes" data-i="${esc(l.id)}">${L('قبول', 'Accept')}</button><button class="btn" data-a="g" data-g="no" data-i="${esc(l.id)}">${L('لا', 'No')}</button></li>`; }).join('')}</ul>` : ''}
       ${F.length ? `<h2 class="xh">${L(w('صديقاتي', 'أصدقائي'), 'My friends')}</h2><div class="faces">${F.map(p => face({ ...p, id: p.id.slice(2) })).join('')}</div>` : ''}
       <label class="ck sw"><input type="checkbox" data-a="g" data-g="seek" ${on ? 'checked' : ''}><span>${L(w('أظهريني لمن تبحث عن صديقة', 'أظهرني لمن يبحث عن صديق'), 'Show me to people looking for a friend')}</span></label>
-      ${P.length ? `<div class="faces">${P.map(p => face(p, linkOf(p.id) ? L('أُرسل الطلب', 'Request sent') : '')).join('')}</div>` : `<p class="small mute mid">${L(w('لا توجد باحثات عن صديقة الآن.', 'لا يوجد باحثون عن صديق الآن.'), 'Nobody is looking right now.')}</p>`}`;
+      ${P.length ? `<div class="faces">${P.filter(p => !isBlocked('person', p.id)).map(p => face(p, linkOf(p.id) ? L('أُرسل الطلب', 'Request sent') : '')).join('')}</div>` : `<p class="small mute mid">${L(w('لا توجد باحثات عن صديقة الآن.', 'لا يوجد باحثون عن صديق الآن.'), 'Nobody is looking right now.')}</p>`}
+      ${blocks.length ? `<button class="link who" data-a="g" data-g="blocked">${L('المحظورون', 'Blocked')}</button>` : ''}`;
     }
     function drawSignUp(el) {
       const f = $('#su'), g = f && new FormData(f).get('sx'), n = f ? $('#sn').value : '';
@@ -131,20 +133,21 @@
       const g = mine[id]?.g; if (!g || !members) return el.innerHTML = `<div class="wrap">${wait()}</div>`;
       const t = $('#top h2'); if (t) t.textContent = g.name;
       const c = clockOf(g), in_ = p => c && p.sit === g.timer.k, I = members.filter(in_).length, meIn = in_(members.find(p => p.id === uid()) || {}); if (meIn) sat[id] = g.timer.k;
-      const M = [...members].sort((a, b) => (b.id === uid()) - (a.id === uid()) || ms(a.at) - ms(b.at));
+      const M = [...members].filter(p => p.id === uid() || !isBlocked('person', p.id)).sort((a, b) => (b.id === uid()) - (a.id === uid()) || ms(a.at) - ms(b.at));
       const orb = c ? `<${meIn ? 'div' : 'button data-a="g" data-g="sit"'} class="orb on ${c.lead ? 'lead' : ''}"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="4" transform="rotate(-90 50 50)"><circle cx="50" cy="50" r="47" stroke="var(--line)"/><circle cx="50" cy="50" r="47" class="arc" stroke="var(--deep)" stroke-linecap="round" stroke-dasharray="${C * (1 - c.f)} ${C}"/></g></svg><span>${c.lead ? `<small>${L('نبدأ بعد', 'Starts in')}</small>` : ''}<b data-t="gt">${shownTime(c)}</b><small>${meIn ? (I > 1 ? L(`${ar(I)} معًا الآن`, `${I} together`) : L('بدأت الجلسة', 'Session on')) : L(w('انضمي', 'انضم'), 'Join in')}</small></span></${meIn ? 'div' : 'button'}>`
         : `<button class="orb go" data-a="g" data-g="timer"><span>${L(w('ابدأن', 'ابدؤوا'), 'Start')}<br>${L('معًا', 'together')}</span></button>`;
       const r = 40, ring = M.map((p, i) => { const a = (90 + 360 * i / M.length) * Math.PI / 180; return `<button class="st ${in_(p) ? 'in' : ''}" style="left:${(50 + r * Math.cos(a)).toFixed(2)}%;top:${(50 + r * Math.sin(a)).toFixed(2)}%" data-a="g" data-g="person" data-i="${esc(p.id)}">${avatar(p)}<span class="nm">${p.id === uid() ? L('أنا', 'Me') : esc(p.name)}</span></button>`; }).join('');
       const may = c && (g.timer.by === uid() || g.owner === uid());
       el.innerHTML = `<div class="wrap room"><div class="hq">${ring}${orb}</div><div class="rm">${may ? `<button class="btn" data-a="g" data-g="end">${L('أنهِ الجلسة', 'End the session')}</button>` : ''}
-      <div class="row"><button class="link" data-a="g" data-g="leave">${L('مغادرة القروب', 'Leave group')}</button><button class="link" data-a="g" data-g="report">${L('إبلاغ', 'Report')}</button></div></div></div>`;
+      <div class="row"><button class="link" data-a="g" data-g="leave">${L('مغادرة القروب', 'Leave group')}</button><button class="link" data-a="g" data-g="report">${L('إبلاغ', 'Report')}</button><button class="link" data-a="g" data-g="block">${L('حظر القروب', 'Block group')}</button></div></div></div>`;
     }
 
     const sheet = (h, on) => { const d = dialog(`<div class="grab"><i></i></div>${h}`, on); d.className = 'sheet'; return d; };
     function gate(g) {
       const c = clockOf(g), full = me.groups.length >= 3;
-      sheet(`<div class="gate">${art(g.motif, 'lg')}<h2>${esc(g.name)}</h2>${seats(g.size)}${c ? `<p class="small mute">${L('فيه جلسة الآن', 'A session is on now')}</p>` : ''}${full ? `<p class="small mute">${L('أقصى عدد ثلاثة قروبات. غادر أحدها أولًا.', 'You can be in three groups at most. Leave one first.')}</p>` : ''}</div><div class="row"><button class="btn main" data-x="join" ${full ? 'disabled' : ''}>${L(w('انضمي', 'انضم'), 'Join')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button><button class="link" data-x="report">${L('إبلاغ', 'Report')}</button></div>`, async (x, d, b) => {
+      sheet(`<div class="gate">${art(g.motif, 'lg')}<h2>${esc(g.name)}</h2>${seats(g.size)}${c ? `<p class="small mute">${L('فيه جلسة الآن', 'A session is on now')}</p>` : ''}${full ? `<p class="small mute">${L('أقصى عدد ثلاثة قروبات. غادر أحدها أولًا.', 'You can be in three groups at most. Leave one first.')}</p>` : ''}</div><div class="row"><button class="btn main" data-x="join" ${full ? 'disabled' : ''}>${L(w('انضمي', 'انضم'), 'Join')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button><button class="link" data-x="report">${L('إبلاغ', 'Report')}</button><button class="link" data-x="block">${L('حظر', 'Block')}</button></div>`, async (x, d, b) => {
         if (x === 'report') return report('group', g);
+        if (x === 'block') return block('group', g);
         if (await run(b, () => B.join(g.id, at()), { full: L('اكتمل القروب الآن.', 'This group just filled up.'), gone: L('لم يعد هذا القروب موجودًا.', 'This group no longer exists.'), 'permission-denied': L('لا يمكن الانضمام إلى هذا القروب.', 'You cannot join this group.') })) { d.close(); enter(g.id); }
       });
     }
@@ -164,8 +167,9 @@
       if (p.id === uid()) return name(); const l = linkOf(p.id), st = l?.state === 'yes' ? 'yes' : !l ? 'new' : l.ids[0] === uid() ? 'sent' : l.state === 'no' ? 'no' : 'ask';
       const b = { yes: `<button class="btn bad" data-x="drop">${L('إزالة الصداقة', 'Remove friend')}</button>`, sent: `<button class="btn" data-x="drop">${L('إلغاء الطلب', 'Cancel request')}</button>`, ask: `<button class="btn main" data-x="yes">${L('قبول الطلب', 'Accept request')}</button>` }[st] || `<button class="btn main" data-x="ask">${L(w('اطلبي الصداقة للخطة', 'اطلب الصداقة للخطة'), 'Ask to be plan friends')}</button>`;
       const U = E.units(p.track).length;
-      sheet(`<div class="gate">${avatar(p)}<h2>${esc(p.name)}</h2><p class="small mute">${trackName(p.track)}${L('، ', ', ')}${L(`اليوم ${ar(dayOf(p))} من ${ar(U)}`, `day ${dayOf(p)} of ${U}`)}</p></div><div class="row">${b}<button class="btn" data-x="close">${L('رجوع', 'Back')}</button>${g?.owner === uid() ? `<button class="link" data-x="kick">${L('إخراج من القروب', 'Remove from group')}</button>` : ''}<button class="link" data-x="report">${L('إبلاغ', 'Report')}</button></div>`, async (x, d, b) => {
+      sheet(`<div class="gate">${avatar(p)}<h2>${esc(p.name)}</h2><p class="small mute">${trackName(p.track)}${L('، ', ', ')}${L(`اليوم ${ar(dayOf(p))} من ${ar(U)}`, `day ${dayOf(p)} of ${U}`)}</p></div><div class="row">${b}<button class="btn" data-x="close">${L('رجوع', 'Back')}</button>${g?.owner === uid() ? `<button class="link" data-x="kick">${L('إخراج من القروب', 'Remove from group')}</button>` : ''}<button class="link" data-x="report">${L('إبلاغ', 'Report')}</button><button class="link" data-x="block">${L('حظر', 'Block')}</button></div>`, async (x, d, b) => {
         if (x === 'report') return report('person', p);
+        if (x === 'block') return block('person', p);
         const f = { ask: async () => { if (st === 'no') await B.drop(l.id); await B.ask(p.id, me.gender, at()); }, yes: () => B.answer(l.id, true, at()), drop: () => B.drop(l.id), kick: () => B.kick(g.id, p.id) }[x];
         if (await run(b, f)) { d.close(); if (x === 'ask') toast(L('أُرسل الطلب. يظهر تقدمكما لبعضكما بعد القبول.', 'Request sent. You will see each other’s progress once it is accepted.')); if (x === 'yes') toast(L(w('أصبحتما صديقتين. تظهر خطتها في صفحة اليوم.', 'أصبحتما صديقين. تظهر خطته في صفحة اليوم.'), 'You are now friends. Their plan shows on the Today page.')); }
       });
@@ -179,6 +183,20 @@
     function report(kind, x) {
       sheet(`<h2>${L(`إبلاغ عن «${esc(x.name)}»؟`, `Report “${esc(x.name)}”?`)}</h2><p>${L('يصل البلاغ إلى إدارة التطبيق وحدها، ولا يعلم به القروب.', 'Only the app’s owner sees the report. The group is not told.')}</p><div class="row"><button class="btn bad" data-x="yes">${L('أرسل البلاغ', 'Send report')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, async (_, d, b) => { if (await run(b, () => B.report(kind, x.id, x.name))) { d.close(); toast(L('وصل البلاغ، شكرًا لك.', 'Report sent. Thank you.')); } });
     }
+    function block(kind, x) {
+      const group = kind === 'group';
+      sheet(`<h2>${L(`حظر «${esc(x.name)}»؟`, `Block “${esc(x.name)}”?`)}</h2><p>${group ? L('لن يظهر لك هذا القروب، ولن تتمكن من الانضمام إليه.', 'This group will be hidden from you, and you will not be able to join it.') : L('لن يظهر لك هذا الشخص في البحث أو الطلبات أو القروب، ولن يتمكن من طلب صداقتك.', 'This person will be hidden from search, requests, and the group, and cannot send you a friend request.')}</p><div class="row"><button class="btn bad" data-x="yes">${L('حظر', 'Block')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, async (_, d, b) => {
+        const ok = await run(b, () => B.block(kind, x.id, x.name));
+        if (ok) { if (group) { stopRoom?.(); stopRoom = null; } d.close(); toast(L('تم الحظر.', 'Blocked.')); if (group && route().page === 'group') location.hash = 'explore'; }
+      });
+    }
+    function blockedList() {
+      sheet(`<h2>${L('المحظورون', 'Blocked')}</h2>${blocks.length ? `<ul class="asks">${blocks.map(b => `<li><span><b>${esc(b.name || b.target)}</b><small>${b.kind === 'group' ? L('قروب', 'Group') : L('شخص', 'Person')}</small></span><button class="btn" data-x="u:${esc(b.kind)}:${esc(b.target)}">${L('إلغاء الحظر', 'Unblock')}</button></li>`).join('')}</ul>` : `<p class="small mute">${L('لا يوجد محظورون.', 'Nobody is blocked.')}</p>`}<div class="row"><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, async (x, d, btn) => {
+        if (!String(x).startsWith('u:')) return;
+        const [, kind, target] = String(x).split(':');
+        if (await run(btn, () => B.unblock(kind, target))) { d.close(); toast(L('أُلغي الحظر.', 'Unblocked.')); }
+      });
+    }
     function leave(g) {
       const last = g.size === 1;
       sheet(`<h2>${L(`مغادرة «${esc(g.name)}»؟`, `Leave “${esc(g.name)}”?`)}</h2><p>${last ? L('لا أحد غيرك في القروب، فسيُحذف.', 'You are the only one here, so the group will be deleted.') : L('يبقى القروب لبقية الأعضاء.', 'The group stays for the others.')}</p><div class="row"><button class="btn bad" data-x="yes">${L('مغادرة', 'Leave')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, async (_, d, b) => {
@@ -189,7 +207,7 @@
 
     const DO = {
       open(b) { const id = b.dataset.i; if (me.groups.includes(id)) location.hash = 'g-' + id; else { const g = groups.find(x => x.id === id); if (g) gate(g); } },
-      new: create, name, timer: () => timer(mine[opened].g), leave: () => leave(mine[opened].g), report: () => report('group', mine[opened].g),
+      new: create, name, timer: () => timer(mine[opened].g), leave: () => leave(mine[opened].g), report: () => report('group', mine[opened].g), block: () => block('group', mine[opened].g), blocked: blockedList,
       sit: b => run(b, () => B.sit(opened, mine[opened].g.timer.k)), end: b => run(b, () => B.timer(opened, 0)),
       person(b) { const id = b.dataset.i, p = (members || []).find(x => x.id === id) || seekers.find(x => x.id === id) || links.map(other).find(x => x?.id === id); if (p) person(p, opened && mine[opened]?.g); },
       yes: b => run(b, () => B.answer(b.dataset.i, true, at())), no: b => run(b, () => B.answer(b.dataset.i, false)),
@@ -224,10 +242,11 @@
       id: () => 'me', offset: async () => 0,
       me: cb => on(() => cb(copy(D.me))), groups: (g, cb) => on(() => cb(rows(D.g))), seekers: (g, cb) => on(() => cb(rows(D.s))), links: cb => on(() => cb(rows(D.l))),
       group: (id, cb) => on(() => cb(D.g[id] ? copy({ id, ...D.g[id] }) : null)), members: (id, cb) => on(() => cb(rows(D.m[id] || {}))),
-      signUp: done(p => { D.me = { ...p, groups: [] }; seed(p.gender); }),
+      blocks: cb => on(() => cb((D.me?.blocks || []).map(copy))),
+      signUp: done(p => { D.me = { ...p, groups: [], blocks: [] }; seed(p.gender); }),
       rename: done(n => { D.me.name = n; D.me.groups.forEach(g => D.m[g].me.name = n); if (D.s.me) D.s.me.name = n; }),
       create: done((p, at) => { const id = 'n' + Date.now(); D.g[id] = { ...p, owner: 'me', size: 1, open: true, at: Date.now(), timer: null }; D.m[id] = { me: { ...at, sit: 0, at: Date.now() } }; D.me.groups.push(id); return id; }),
-      join: done((id, at) => { D.g[id].size++; D.m[id].me = { ...at, sit: 0, at: Date.now() }; D.me.groups.push(id); }),
+      join: done((id, at) => { if ((D.me.blocks || []).some(b => b.kind === 'group' && b.target === id)) throw Object.assign(new Error('permission-denied'), { code: 'permission-denied' }); D.g[id].size++; D.m[id].me = { ...at, sit: 0, at: Date.now() }; D.me.groups.push(id); }),
       leave: done((id, next) => { delete D.m[id].me; D.me.groups = D.me.groups.filter(x => x !== id); if (--D.g[id].size) D.g[id].owner = D.g[id].owner === 'me' ? next : D.g[id].owner; else delete D.g[id]; }),
       kick: done((id, u) => { delete D.m[id][u]; D.g[id].size--; }), forget: done(id => { D.me.groups = D.me.groups.filter(x => x !== id); }),
       timer: done((id, min, k) => { D.g[id].timer = min ? { at: Date.now(), min, by: 'me', k } : null; if (min) Object.entries(D.m[id]).filter(([u]) => u !== 'me').slice(0, 3).forEach(([, p], i) => setTimeout(() => { p.sit = k; emit(); }, 2000 * (i + 1))); }),
@@ -235,6 +254,8 @@
       ask: done((u, gender, at) => { D.l[u + '_me'] = { ids: ['me', u], gender, state: 'wait', who: { me: at }, at: Date.now() }; }),
       answer: done((id, yes, at) => { D.l[id].state = yes ? 'yes' : 'no'; if (yes) D.l[id].who.me = at; }), drop: done(id => { delete D.l[id]; }),
       publish: async () => { }, report: async () => { },
+      block: done((kind, target, name) => { D.me.blocks = [...(D.me.blocks || []).filter(b => !(b.kind === kind && b.target === target)), { kind, target, name }]; if (kind === 'person') { for (const id of Object.keys(D.l)) if (D.l[id].ids.includes(target)) delete D.l[id]; } if (kind === 'group' && D.me.groups.includes(target)) { const next = Object.keys(D.m[target] || {}).find(u => u !== 'me') || null; delete D.m[target].me; D.me.groups = D.me.groups.filter(x => x !== target); if (D.g[target] && --D.g[target].size) D.g[target].owner = D.g[target].owner === 'me' ? next : D.g[target].owner; else delete D.g[target]; } }),
+      unblock: done((kind, target) => { D.me.blocks = (D.me.blocks || []).filter(b => !(b.kind === kind && b.target === target)); }),
     };
   }
 })(window);

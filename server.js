@@ -79,7 +79,7 @@ function sendApns(device, title, body) {
 }
 async function tellFriends(pushes, uids, name) {
   const rows = await pushes.find({ uid: { $in: uids }, on: true }).toArray();
-  const title = 'ثَبِت', body = `${String(name || '').slice(0, 20)} أتم ورد اليوم.`;
+  const title = 'ثَبِّت', body = `${String(name || '').slice(0, 20)} أتم ورد اليوم.`;
   sendApns.drop = device => pushes.deleteOne({ token: device }).catch(() => { });
   for (const row of rows) sendApns(row.token, title, body);
 }
@@ -103,6 +103,8 @@ async function main() {
   const seekers = db.collection('seekers');
   const links = db.collection('links');
   const reports = db.collection('reports');
+  const blocks = db.collection('blocks');
+  const support = db.collection('support');
   const pushes = db.collection('pushes');
 
   await accounts.createIndex({ tokenHash: 1 }, { unique: true });
@@ -114,6 +116,10 @@ async function main() {
   await seekers.createIndex({ gender: 1 });
   await links.createIndex({ ids: 1 });
   await reports.createIndex({ at: -1 });
+  await blocks.createIndex({ by: 1, kind: 1, target: 1 }, { unique: true });
+  await blocks.createIndex({ by: 1 });
+  await support.createIndex({ at: -1 });
+  await support.createIndex({ ip: 1, at: -1 });
   await pushes.createIndex({ token: 1 }, { unique: true });
   await pushes.createIndex({ uid: 1 });
 
@@ -147,6 +153,13 @@ async function main() {
 
   const memberOf = (gid, uid) => members.findOne({ gid, uid });
   const groupMembers = gid => members.find({ gid }).toArray();
+  const blockedBy = uid => blocks.find({ by: uid }).toArray();
+  const blockedSet = async (uid, kind) => new Set((await blockedBy(uid)).filter(b => b.kind === kind).map(b => b.target));
+  const eitherBlocked = async (a, b) => !!(await blocks.findOne({ kind: 'person', $or: [{ by: a, target: b }, { by: b, target: a }] }));
+  const hiddenPeople = async uid => {
+    const rows = await blocks.find({ kind: 'person', $or: [{ by: uid }, { target: uid }] }).toArray();
+    return new Set(rows.map(b => b.by === uid ? b.target : b.by));
+  };
 
   async function leaveGroup(gid, uid, nextOwner) {
     const g = await groups.findOne({ _id: gid });
@@ -246,6 +259,7 @@ async function main() {
     await progress.deleteOne({ _id: uid });
     await accounts.deleteOne({ _id: uid });
     await pushes.deleteMany({ uid });
+    await blocks.deleteMany({ $or: [{ by: uid }, { kind: 'person', target: uid }] });
     res.sendStatus(204);
   });
 
@@ -280,8 +294,10 @@ async function main() {
   });
 
   app.get('/v1/groups', auth, loadMe, needMe, async (req, res) => {
+    const hiddenGroups = await blockedSet(req.uid, 'group');
+    const hidden = await hiddenPeople(req.uid);
     const rows = await groups.find({ gender: req.me.gender, open: true }).limit(60).toArray();
-    res.json(rows.map(g => pub(g)));
+    res.json(rows.filter(g => !hiddenGroups.has(g._id) && !hidden.has(g.owner)).map(g => pub(g)));
   });
 
   app.get('/v1/groups/:id', auth, loadMe, needMe, async (req, res) => {
@@ -290,6 +306,7 @@ async function main() {
     if (g.gender !== req.me.gender) return deny(res);
     const mine = await memberOf(g._id, req.uid);
     if (!mine && !g.open) return deny(res);
+    if (!mine && (await blocks.findOne({ by: req.uid, kind: 'group', target: g._id }) || (g.owner && await eitherBlocked(req.uid, g.owner)))) return deny(res);
     res.json(pub(g));
   });
 
@@ -298,8 +315,9 @@ async function main() {
     if (!g) return gone(res);
     if (g.gender !== req.me.gender) return deny(res);
     if (!await memberOf(g._id, req.uid)) return deny(res);
+    const hidden = await hiddenPeople(req.uid);
     const rows = await groupMembers(g._id);
-    res.json(rows.map(m => pub({ ...m, _id: m.uid })));
+    res.json(rows.filter(m => m.uid === req.uid || !hidden.has(m.uid)).map(m => pub({ ...m, _id: m.uid })));
   });
 
   app.post('/v1/groups', auth, loadMe, needMe, async (req, res) => {
@@ -328,6 +346,8 @@ async function main() {
     if (g.gender !== req.me.gender) return deny(res);
     if (await outs.findOne({ gid, uid: req.uid })) return deny(res);
     if (await memberOf(gid, req.uid)) return deny(res);
+    if (await blocks.findOne({ by: req.uid, kind: 'group', target: gid })) return deny(res);
+    if (g.owner && await eitherBlocked(req.uid, g.owner)) return deny(res);
     const updated = await groups.findOneAndUpdate(
       { _id: gid, gender: req.me.gender, size: { $lt: 8 } },
       { $inc: { size: 1 } },
@@ -409,8 +429,9 @@ async function main() {
   });
 
   app.get('/v1/seekers', auth, loadMe, needMe, async (req, res) => {
+    const hidden = await hiddenPeople(req.uid);
     const rows = await seekers.find({ gender: req.me.gender }).limit(60).toArray();
-    res.json(rows.map(s => pub(s)));
+    res.json(rows.filter(s => !hidden.has(s._id)).map(s => pub(s)));
   });
 
   app.put('/v1/seekers', auth, loadMe, needMe, async (req, res) => {
@@ -431,8 +452,9 @@ async function main() {
   });
 
   app.get('/v1/links', auth, loadMe, needMe, async (req, res) => {
+    const hidden = await hiddenPeople(req.uid);
     const rows = await links.find({ ids: req.uid }).toArray();
-    res.json(rows.map(r => pub(r)));
+    res.json(rows.filter(r => !r.ids.some(id => id !== req.uid && hidden.has(id))).map(r => pub(r)));
   });
 
   app.post('/v1/links', auth, loadMe, needMe, async (req, res) => {
@@ -440,6 +462,7 @@ async function main() {
     if (!other || other === req.uid) return deny(res);
     const peer = await people.findOne({ _id: other });
     if (!peer || peer.gender !== req.me.gender) return deny(res);
+    if (await eitherBlocked(req.uid, other)) return deny(res);
     if (!place(at) || at.name !== req.me.name) return fail(res, 400, 'invalid');
     const id = linkId(req.uid, other);
     const existing = await links.findOne({ _id: id });
@@ -455,6 +478,8 @@ async function main() {
     const row = await links.findOne({ _id: req.params.id });
     if (!row || !row.ids.includes(req.uid) || row.gender !== req.me.gender) return deny(res);
     if (row.state !== 'wait' || row.ids[1] !== req.uid) return deny(res);
+    const other = row.ids.find(id => id !== req.uid);
+    if (other && await eitherBlocked(req.uid, other)) return deny(res);
     if (req.body?.yes) {
       const at = req.body?.at || {};
       if (!place(at) || at.name !== req.me.name) return fail(res, 400, 'invalid');
@@ -504,6 +529,83 @@ async function main() {
     if (!req.body?.on) { await pushes.deleteOne({ token: tokenValue, uid: req.uid }); return res.json({ ok: true }); }
     await pushes.updateOne({ token: tokenValue }, { $set: { uid: req.uid, on: true, at: now() } }, { upsert: true });
     res.json({ ok: true });
+  });
+
+  app.get('/v1/blocks', auth, loadMe, needMe, async (req, res) => {
+    const rows = await blockedBy(req.uid);
+    res.json(rows.map(b => ({ id: b._id, kind: b.kind, target: b.target, name: b.name || '' })));
+  });
+
+  app.post('/v1/blocks', auth, loadMe, needMe, async (req, res) => {
+    const kind = req.body?.kind, target = String(req.body?.target || ''), name = String(req.body?.name || '').trim();
+    if (!['group', 'person'].includes(kind) || !target || target.length >= 100 || target === req.uid) return fail(res, 400, 'invalid');
+    if (name.length >= 40) return fail(res, 400, 'invalid');
+    await blocks.updateOne(
+      { by: req.uid, kind, target },
+      { $set: { name, at: now() }, $setOnInsert: { by: req.uid, kind, target } },
+      { upsert: true },
+    );
+    if (kind === 'person') await links.deleteOne({ _id: linkId(req.uid, target) });
+    if (kind === 'group' && await memberOf(target, req.uid)) {
+      const rest = (await groupMembers(target)).filter(m => m.uid !== req.uid).sort((a, b) => a.at - b.at);
+      await leaveGroup(target, req.uid, rest[0]?.uid);
+    }
+    res.status(201).json({ ok: true });
+  });
+
+  app.delete('/v1/blocks/:kind/:target', auth, loadMe, needMe, async (req, res) => {
+    if (!['group', 'person'].includes(req.params.kind)) return fail(res, 400, 'invalid');
+    await blocks.deleteOne({ by: req.uid, kind: req.params.kind, target: req.params.target });
+    res.json({ ok: true });
+  });
+
+  const supportHits = new Map();
+  const supportEmail = value => typeof value === 'string' && value.length <= 80 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  async function sendSupportMail({ name, email, message }) {
+    const to = String(process.env.CONTACT_TO || '').trim();
+    if (!to) throw new Error('no_contact');
+    const origin = String(process.env.RENDER_EXTERNAL_URL || 'https://tikrar-egdr.onrender.com').replace(/\/$/, '');
+    const res = await fetch('https://formsubmit.co/ajax/' + encodeURIComponent(to), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Origin: origin,
+        Referer: origin + '/support.html',
+      },
+      body: JSON.stringify({
+        name,
+        email,
+        message,
+        _replyto: email,
+        _subject: 'Thabit support',
+        _template: 'table',
+        _captcha: 'false',
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false || data.success === 'false') throw new Error('mail_failed');
+  }
+
+  app.post('/v1/support', async (req, res) => {
+    if (String(req.body?.website || '').trim()) return res.status(201).json({ ok: true });
+    const name = String(req.body?.name || '').trim();
+    const email = String(req.body?.email || '').trim();
+    const message = String(req.body?.message || '').trim();
+    if (name.length < 2 || name.length > 40 || !supportEmail(email) || message.length < 8 || message.length > 2000) return fail(res, 400, 'invalid');
+    const ip = String(req.ip || '');
+    const nowMs = Date.now();
+    const recent = (supportHits.get(ip) || []).filter(t => nowMs - t < 60 * 60 * 1000);
+    if (recent.length >= 5) return fail(res, 429, 'rate_limited');
+    recent.push(nowMs);
+    supportHits.set(ip, recent);
+    await support.insertOne({ name, email, message, ip, at: new Date() });
+    try {
+      await sendSupportMail({ name, email, message });
+    } catch {
+      return fail(res, 502, 'mail_failed');
+    }
+    res.status(201).json({ ok: true });
   });
 
   app.post('/v1/reports', auth, loadMe, needMe, async (req, res) => {

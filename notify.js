@@ -10,7 +10,7 @@ const dayKey = () => { const d = new Date(); return `${d.getFullYear()}-${String
 
 function copy() {
   return {
-    title: L('ثَبِت', 'Thabit'),
+    title: L('ثَبِّت', 'Thabit'),
     remind: L('لم يُؤكَّد ورد اليوم.', 'Today’s portion is not confirmed.'),
     friend: name => L(`${name} أتم ورد اليوم.`, `${name} finished today’s portion.`),
   };
