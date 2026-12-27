@@ -572,6 +572,7 @@ async function main() {
         Accept: 'application/json',
         Origin: origin,
         Referer: origin + '/support.html',
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
       },
       body: JSON.stringify({
         name,
@@ -583,9 +584,11 @@ async function main() {
         _captcha: 'false',
       }),
     });
-    const data = await res.json().catch(() => ({}));
+    const raw = await res.text();
+    let data = {};
+    try { data = JSON.parse(raw); } catch {}
     if (!res.ok || data.success === false || data.success === 'false') {
-      console.error('support mail failed', res.status, String(data.message || '').slice(0, 180));
+      console.error('support mail failed', res.status, String(data.message || data.title || raw).slice(0, 180));
       throw new Error('mail_failed');
     }
   }
