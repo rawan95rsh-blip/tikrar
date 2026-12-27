@@ -584,7 +584,10 @@ async function main() {
       }),
     });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.success === false || data.success === 'false') throw new Error('mail_failed');
+    if (!res.ok || data.success === false || data.success === 'false') {
+      console.error('support mail failed', res.status, String(data.message || '').slice(0, 180));
+      throw new Error('mail_failed');
+    }
   }
 
   app.post('/v1/support', async (req, res) => {
@@ -602,7 +605,8 @@ async function main() {
     await support.insertOne({ name, email, message, ip, at: new Date() });
     try {
       await sendSupportMail({ name, email, message });
-    } catch {
+    } catch (err) {
+      console.error('support mail error', err && err.message);
       return fail(res, 502, 'mail_failed');
     }
     res.status(201).json({ ok: true });
