@@ -163,6 +163,14 @@ const shake = e => anim(e, [0, -7, 6, -4, 2, 0].map(x => ({ transform: `translat
 const slide = (e, dir) => anim(e, [{ opacity: 0, transform: `translateX(${dir * L(-1, 1) * 36}px)` }, { opacity: 1, transform: 'none' }], 300);
 let toastT = 0;
 function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 5200); }
+async function copyText(text) {
+  try { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return true; } } catch { }
+  const box = document.createElement('textarea');
+  box.value = text; box.setAttribute('readonly', ''); box.style.cssText = 'position:fixed;inset-inline-start:-9999px';
+  document.body.appendChild(box); box.focus(); box.select(); box.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch { }
+  box.remove(); return ok;
+}
 window.toast = toast;
 function dialog(html, on) {
   const d = $('#dlg'); d.className = ''; d.style.translate = ''; d.innerHTML = `<div class="in">${html}</div>`; d.oncancel = null; if (!d.open) d.showModal();
@@ -239,26 +247,35 @@ async function createAccount() {
   try {
     const { user, recoveryCode } = await cloud.createAccount();
     flag('tikrar.local', false); location.hash = 'today'; start(user); rise($('#main'));
-    dialog(`<h2>${L('رمز الاستعادة', 'Recovery code')}</h2><p>${L('احفظ هذا الرمز. تحتاجه للدخول من جهاز آخر أو بعد تسجيل الخروج.', 'Save this code. You need it to sign in on another device or after signing out.')}</p><p class="big" style="text-align:center;letter-spacing:.08em">${esc(recoveryCode)}</p><div class="row"><button class="btn main" data-x="close">${L('حفظته', 'I saved it')}</button></div>`);
+    dialog(`<h2>${L('رمز الاستعادة', 'Recovery code')}</h2><p>${L('احفظ هذا الرمز. تحتاجه للدخول من جهاز آخر أو بعد تسجيل الخروج.', 'Save this code. You need it to sign in on another device or after signing out.')}</p><p class="big" id="recovery-code" dir="ltr" style="text-align:center;letter-spacing:.08em;user-select:text;-webkit-user-select:text">${esc(recoveryCode)}</p><div class="row"><button class="btn main" data-x="copy">${L('حفظته', 'I saved it')}</button></div>`, async (x, d, b) => {
+      if (x !== 'copy') return;
+      b.disabled = true;
+      const ok = await copyText(recoveryCode);
+      b.disabled = false;
+      if (!ok) return toast(L('تعذّر نسخ الرمز. انسخه من الشاشة ثم احفظه.', 'Could not copy the code. Copy it from the screen and save it.'));
+      d.close(); toast(L('نُسخ رمز الاستعادة. احفظه في مكان آمن.', 'The recovery code was copied. Save it somewhere safe.'));
+    });
   } catch {
     toast(L('تعذّر إنشاء الحساب. تحقق من تشغيل الخادم ثم أعد المحاولة.', 'Could not create the account. Check that the server is running and try again.'));
   }
 }
 function restoreAccount() {
-  dialog(`<h2>${L('رمز الاستعادة', 'Recovery code')}</h2><p>${L('أدخل الرمز الذي حفظته عند إنشاء الحساب.', 'Enter the code you saved when the account was created.')}</p><input id="rc" autocomplete="one-time-code" style="width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);text-align:center"><div class="row"><button class="btn main" data-x="yes">${L('دخول', 'Sign in')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, async (x, d, b) => {
+  dialog(`<h2>${L('رمز الاستعادة', 'Recovery code')}</h2><p>${L('أدخل الرمز الذي حفظته عند إنشاء الحساب.', 'Enter the code you saved when the account was created.')}</p><input id="rc" dir="ltr" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" style="width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);text-align:center"><div class="row"><button class="btn main" data-x="yes">${L('دخول', 'Sign in')}</button><button class="btn" data-x="close">${L('رجوع', 'Back')}</button></div>`, async (x, d, b) => {
     if (x !== 'yes') return d.close();
     b.disabled = true;
     try {
       const user = await cloud.restoreAccount($('#rc').value);
       d.close(); flag('tikrar.local', false); location.hash = 'today'; start(user); rise($('#main'));
-    } catch {
-      b.disabled = false; toast(L('رمز الاستعادة غير صحيح.', 'That recovery code is not valid.'));
+    } catch (e) {
+      b.disabled = false; toast(e.code === 'invalid_recovery_code' ? L('رمز الاستعادة غير صحيح.', 'That recovery code is not valid.') : L('تعذّر الدخول. تحقق من الاتصال ثم أعد المحاولة.', 'Could not sign in. Check the connection and try again.'));
     }
   });
   $('#rc')?.focus();
 }
 function start(user) {
-  out = !user; if (!user) return draw(); flag('tikrar.local', false); own(user.uid); dbState = 'wait'; boot(); if (!S) draw(); connect();
+  out = !user; if (!user) return draw();
+  entered = true; flag('tikrar.local', false); flag('tikrar.out', false); flag('tikrar.in', true);
+  own(user.uid); dbState = 'wait'; boot(); if (!S) draw(); connect();
 }
 function drawEntry() {
   if (cloud) return drawSignIn();
