@@ -56,6 +56,7 @@ form{display:grid;gap:12px;margin-top:12px}
 <script>
 const en = new URLSearchParams(location.search).get('lang') === 'en';
 if (en) { document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.getElementById('ar').hidden = true; document.getElementById('en').hidden = false; document.title = 'Support — Thabit'; }
+if (!location.hostname.endsWith('onrender.com')) location.replace('https://tikrar-egdr.onrender.com/support.html' + location.search);
 const form = document.getElementById(en ? 'support-en' : 'support-ar');
 const note = document.getElementById(en ? 'note-en' : 'note-ar');
 const api = String(window.TIKRAR?.apiBase || '').replace(/\/$/, '');
@@ -67,8 +68,14 @@ form.addEventListener('submit', async ev => {
   note.hidden = false;
   note.textContent = en ? 'Sending…' : 'جارٍ الإرسال…';
   try {
-    const res = await fetch(api + '/v1/support', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
-    if (!res.ok) throw new Error('fail');
+    const mail = await fetch('https://formsubmit.co/ajax/8151ce7fd1ba47d06025d353c06fac16', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ name: data.name, email: data.email, message: data.message, _replyto: data.email, _subject: 'Thabit support', _template: 'table', _captcha: 'false' }),
+    });
+    const mailData = await mail.json().catch(() => ({}));
+    if (!mail.ok || mailData.success === false || mailData.success === 'false') throw new Error('fail');
+    fetch(api + '/v1/support', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).catch(() => {});
     form.reset();
     note.textContent = en ? 'Your message was sent. Thank you.' : 'وصلت رسالتك. شكرًا لك.';
   } catch {
